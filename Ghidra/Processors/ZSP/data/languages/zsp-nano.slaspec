@@ -1,0 +1,3082 @@
+# SPDX-License-Identifier: Apache-2.0
+
+define endian=little;
+define alignment=2;
+
+define space ram type=ram_space size=4 default;
+define space register type=register_space size=4;
+
+define register offset=0x00 size=2 [
+    r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 r13 r14 r15
+];
+define register offset=0x00 size=4 [
+    r0r1 r2r3 r4r5 r6r7 r8r9 r10r11 r12r13 r14r15
+];
+define register offset=0x00 size=8 [ r0r1r2r3 r4r5r6r7 r8r9r10r11 r12r13r14r15 ];
+define register offset=0x20 size=4 [ a0 a1 a2 a3 a4 a5 a6 a7 ];
+define register offset=0x20 size=8 [ a0a1 a2a3 a4a5 a6a7 ];
+define register offset=0x40 size=4 [ pc rpc tpc ];
+define register offset=0x4c size=1 [ g0 g1 g2 g3 g4 g5 g6 g7 ];
+define register offset=0x54 size=1 [ z ge gt cy ];
+define register offset=0x58 size=4 [ packet_context ];
+define register offset=0x5c size=4 [ c4 c5 c6 c7 ];
+define register offset=0x6c size=4 [ repeat_end_pc ];
+
+define context packet_context
+    return_slot=(0,0) noflow
+    repeat_back=(1,4) noflow
+;
+
+define token opcode(16)
+    word=(0,15)
+    group=(12,15)
+    prefix=(8,15)
+    r_imm_op=(4,15)
+    r_dst=(0,3)
+    move_dst=(4,7)
+    cmp_pair=(1,3)
+    cmp_reserved=(0,0)
+    mac_dst_pair=(0,2)
+    r_short=(4,7)
+    a_alu=(0,2)
+    a_alu_op=(3,15)
+    imm4=(0,3) signed
+    pair_imm_op=(9,15)
+    pair_imm_dst=(5,7)
+    pair_imm_sign=(8,8) signed
+    pair_imm_low=(0,4)
+    pair_imm_small=(0,4) signed
+    compact_shift_count=(0,4)
+    compact_addr_delta=(0,4) signed
+    rel8=(0,7) signed
+    rel8_negative=(7,7)
+    short_br_op=(9,15)
+    rel9=(0,8) signed
+    cond_group=(4,15)
+    cond_op=(0,8)
+    half_mem_op=(9,15)
+    half_mem_offset=(8,8)
+    half_mem_reserved=(7,7)
+    half_mem_base=(4,6)
+    double_mem_base=(5,7)
+    double_mem_offset=(3,4)
+    double_mem_pair=(0,2)
+    double_mem_addr=(0,2)
+    double_mem_quad=(1,2)
+    double_mem_quad_reserved=(0,0)
+    stack_mem_pair=(5,7)
+    stack_mem_addr=(5,7)
+    stack_mem_quad=(6,7)
+    stack_mem_quad_reserved=(5,5)
+    stack_mem_offset=(0,4)
+    stack_half_offset=(0,3)
+    encoding=(0,15)
+    register_move_op=(7,15)
+    arf_to_orf_reserved=(3,3)
+    arf_to_orf_src=(0,2)
+    arf_to_orf_dst=(4,6)
+    move_pair_src=(1,3)
+    compact_pair_dst=(5,7)
+    compact_pair_dst_lane=(4,4)
+    move_addr_src=(0,2)
+    move_addr_dst=(4,6)
+    move_src_reserved=(0,0)
+    move_addr_reserved=(3,3)
+    orf_to_arf_reserved=(0,0)
+    orf_to_arf_src=(1,3)
+    orf_to_arf_dst=(4,6)
+    short_ctrl_bit=(0,3)
+    short_ctrl_id=(4,7)
+    bit_ctrl_id=(0,3)
+    short_ctrl_write_id=(4,5)
+    loop_imm_id=(0,1)
+    loop_imm_op=(2,15)
+    short_ctrl_write_op=(6,15)
+;
+
+define token extension(16)
+    ext=(0,15)
+    imm16=(0,15)
+    imm16_sign=(15,15)
+    simm16=(0,15) signed
+    a_target=(0,2)
+    a_reserved=(3,15)
+    pair_target=(1,3)
+    pair_reserved=(4,15)
+    pair_align=(0,0)
+    cond_test=(12,15)
+    rel12=(0,11) signed
+    ctrl_read_id=(0,4)
+    ctrl_read_reserved=(5,9)
+    ctrl_read_reg=(10,13)
+    ctrl_read_pair=(11,13)
+    ctrl_read_align=(10,10)
+    ctrl_read_upper=(14,15)
+    loop_read_id=(0,4)
+    ctrl_write_reg=(0,3)
+    ctrl_write_pair=(1,3)
+    ctrl_write_addr=(0,2)
+    loop_write_id=(10,14)
+    ctrl_write_align=(0,0)
+    ctrl_write_reserved=(4,9)
+    ctrl_write_id=(10,14)
+    ctrl_write_upper=(15,15)
+    ctrl_bit=(0,3)
+    ctrl_bit_upper=(4,15)
+    ctrl_poll_reserved=(1,15)
+    accum_src_pair=(1,3)
+    accum_src_guard=(1,3)
+    accum_dst_pair=(11,13)
+    accum_dst_guard=(11,13)
+    accum_shift_count=(5,9)
+    accum_shift_imm=(5,9)
+    accum_reserved_low=(0,0)
+    accum_reserved_src=(4,4)
+    accum_reserved_dst=(10,10)
+    accum_reserved_high=(14,15)
+    alu16_src1=(0,3)
+    alu16_src2=(5,8)
+    alu16_dst=(10,13)
+    alu16_reserved_low=(4,4)
+    alu16_reserved_mid=(9,9)
+    alu16_reserved_high=(14,15)
+    alu_mask_imm=(0,7)
+    alu_small_imm=(0,7) signed
+    alu_mask_src=(8,11)
+    alu_mask_reserved=(12,15)
+    pred_move_imm=(0,7) signed
+    pred_move_cond=(8,15)
+    mul_imm_src=(9,11)
+    mul_imm_src_lane=(8,8)
+    pair_shift_reg=(5,8)
+    alu16_shift_count=(5,9)
+    alu_pair_src=(6,8)
+    alu_pair_src_align=(5,5)
+    alu_address_src=(0,2)
+    alu_address_reserved=(3,4)
+    ar_imm_src=(8,10)
+    ar_imm_offset=(0,7)
+    ar_imm_sign=(7,7)
+    ar_imm_reserved=(11,15)
+    a_reg_pair=(1,3)
+    a_reg_src=(5,7)
+    a_reg_dst=(10,12)
+    a_reg_reserved_low=(0,0)
+    a_reg_reserved_bit4=(4,4)
+    a_reg_reserved_mid=(8,9)
+    a_reg_reserved_high=(13,15)
+;
+
+define token register_branch(32)
+    register_branch_op=(4,15)
+    register_branch_lane=(31,31)
+    register_branch_reserved=(29,30)
+    register_branch_align=(3,3)
+    address_branch_align=(2,3)
+    branch_reg_even=(0,2)
+    branch_reg_odd=(0,2)
+    branch_even_addr=(0,1)
+    branch_odd_addr=(0,1)
+    branch_pair_reg=(0,2)
+    register_branch_disp=(16,27) signed
+;
+
+define token long_branch(32)
+    long_word=(0,15)
+    branch_op=(7,15)
+    rel23_low=(16,31)
+    rel23_high=(0,6) signed
+;
+
+define token literal(48)
+    a_dst=(0,2)
+    pair_dst=(0,2)
+    imm_mid=(3,4)
+    mov32_op=(5,15)
+    imm_low=(16,31)
+    imm_high=(32,45)
+    imm_reserved=(46,47)
+;
+
+define token long_memory(32)
+    long_mem_op=(3,15)
+    long_mem_even=(0,2)
+    long_mem_odd=(0,2)
+    long_mem_pair=(0,2)
+    long_mem_even_addr=(0,2)
+    long_mem_odd_addr=(0,2)
+    long_mem_addr_pair=(0,1)
+    long_mem_addr_pair_reserved=(2,2)
+    long_mem_quad=(1,2)
+    long_mem_quad_reserved=(0,0)
+    long_mem_offset=(16,27) signed
+    long_mem_negative=(27,27)
+    long_mem_base=(28,30)
+    long_mem_lane=(31,31)
+;
+
+define token indexed_memory(32)
+    index_op=(2,15)
+    index_even_base=(0,1)
+    index_odd_base=(0,1)
+    index_src_pair=(17,19)
+    index_dst_pair=(27,29)
+    index_dst_pair_reserved=(26,26)
+    index_reg=(26,29)
+    index_addr=(26,28)
+    index_addr_reserved=(29,29)
+    post_count=(16,23)
+    post_byte_count=(16,20) signed
+    post_byte_reserved=(21,23)
+    post_reserved_mid=(24,25)
+    post_quad=(28,29)
+    post_quad_reserved=(26,27)
+    index_reserved_low=(16,16)
+    index_reserved_mid=(20,25)
+    index_reserved_high=(30,30)
+    index_base_lane=(31,31)
+;
+
+attach variables [ r_dst r_short move_dst ctrl_read_reg ctrl_write_reg
+                   alu16_src1 alu16_src2 alu16_dst alu_mask_src pair_shift_reg
+                   index_reg ] [
+    r0 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 r13 r14 r15
+];
+attach variables [ a_dst a_target a_alu half_mem_base double_mem_base long_mem_base
+                   arf_to_orf_src orf_to_arf_dst double_mem_addr a_reg_src a_reg_dst
+                   move_addr_src move_addr_dst ar_imm_src alu_address_src index_addr
+                   stack_mem_addr ctrl_write_addr ] [
+    a0 a1 a2 a3 a4 a5 a6 a7
+];
+attach variables [ pair_dst pair_target double_mem_pair stack_mem_pair long_mem_pair
+                   ctrl_read_pair ctrl_write_pair arf_to_orf_dst orf_to_arf_src
+                   accum_src_pair accum_dst_pair pair_imm_dst cmp_pair mac_dst_pair a_reg_pair
+                   move_pair_src alu_pair_src compact_pair_dst mul_imm_src
+                   index_src_pair index_dst_pair branch_pair_reg ] [
+    r0r1 r2r3 r4r5 r6r7 r8r9 r10r11 r12r13 r14r15
+];
+attach variables [ double_mem_quad long_mem_quad post_quad stack_mem_quad ] [
+    r0r1r2r3 r4r5r6r7 r8r9r10r11 r12r13r14r15
+];
+attach variables [ accum_src_guard accum_dst_guard ] [ g0 g1 g2 g3 g4 g5 g6 g7 ];
+attach variables [ index_even_base branch_even_addr ] [ a0 a2 a4 a6 ];
+attach variables [ index_odd_base branch_odd_addr ] [ a1 a3 a5 a7 ];
+attach variables [ long_mem_even_addr ] [ a0 a2 a4 a6 _ _ _ _ ];
+attach variables [ long_mem_odd_addr ] [ a1 a3 a5 a7 _ _ _ _ ];
+attach variables [ long_mem_addr_pair ] [ a0a1 a2a3 a4a5 a6a7 ];
+attach variables [ long_mem_even branch_reg_even ] [ r0 r2 r4 r6 r8 r10 r12 r14 ];
+attach variables [ long_mem_odd branch_reg_odd ] [ r1 r3 r5 r7 r9 r11 r13 r15 ];
+attach names [ ctrl_read_id ctrl_write_id ] [
+    c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c11 c12 c13 c14 c15
+    c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31
+];
+attach names [ short_ctrl_id bit_ctrl_id ] [
+    c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c11 c12 c13 c14 c15
+];
+attach variables [ short_ctrl_write_id loop_imm_id ] [ c4 c5 c6 c7 ];
+attach variables [ loop_read_id loop_write_id ] [
+    _ _ _ _ c4 c5 c6 c7 _ _ _ _ _ _ _ _
+    _ _ _ _ _  _  _  _  _ _ _ _ _ _ _ _
+];
+
+Rel23: target is rel23_high & rel23_low
+    [ target = inst_start + 2 * ((rel23_high << 16) | rel23_low); ] {
+    export *[ram]:4 target;
+}
+
+Rel8: target is rel8 [ target = inst_start + 2 * rel8; ] {
+    export *[ram]:4 target;
+}
+
+Rel5Forward: target is pair_imm_low [ target = inst_start + 2 * pair_imm_low; ] {
+    export *[ram]:4 target;
+}
+
+Rel9: target is rel9 [ target = inst_start + 2 * rel9; ] {
+    export *[ram]:4 target;
+}
+
+Rel12: target is rel12 [ target = inst_start + 2 * rel12; ] {
+    export *[ram]:4 target;
+}
+
+Imm32: value is imm_mid & imm_low & imm_high & imm_reserved=0
+    [ value = (imm_high << 18) | (imm_mid << 16) | imm_low; ] {
+    export *[const]:4 value;
+}
+
+PairImm6: value is pair_imm_sign & pair_imm_low
+    [ value = (pair_imm_sign << 5) | pair_imm_low; ] {
+    export *[const]:4 value;
+}
+
+ATarget: a_target is a_target & a_reserved=0 { export a_target; }
+PairTarget: pair_target is pair_target & pair_reserved=0 & pair_align=0 { export pair_target; }
+
+# Both encodings fill vector slots and occur as spacers in the formatter.
+:nop is word=0x0800 { }
+
+:nop.l is word=0xb410 ; ext=0 { }
+
+:br Rel23 is branch_op=0x11c & Rel23 {
+    goto Rel23;
+}
+
+# The 8d00 form also calls routines that return through rpc.
+:call Rel23 is (branch_op=0x118 | branch_op=0x11a) & Rel23 {
+    rpc = inst_next;
+    call Rel23;
+}
+
+:brd Rel23 is branch_op=0x19c & Rel23 {
+    delayslot(2);
+    goto Rel23;
+}
+
+:calld Rel23 is (branch_op=0x198 | branch_op=0x19a) & Rel23 {
+    rpc = inst_next;
+    delayslot(2);
+    call Rel23;
+}
+
+# The normalization calls set the operand and the output pointer in the slots.
+:calld2 Rel23 is long_word=0xcc80 & Rel23 {
+    rpc = inst_next;
+    delayslot(4);
+    call Rel23;
+}
+
+:br Rel9 is short_br_op=0 & Rel9 {
+    goto Rel9;
+}
+
+:brd Rel9 is short_br_op=0x20 & Rel9 {
+    delayslot(1);
+    goto Rel9;
+}
+
+:bnz Rel8 is prefix=0x03 & Rel8 { if (z == 0) goto Rel8; }
+:bz Rel8 is prefix=0x04 & Rel8 { if (z != 0) goto Rel8; }
+:bgt Rel8 is prefix=0x05 & Rel8 { if (gt != 0) goto Rel8; }
+:ble Rel8 is prefix=0x06 & Rel8 { if (gt == 0) goto Rel8; }
+:blt Rel8 is prefix=0x07 & Rel8 { if (ge == 0) goto Rel8; }
+
+:bnzd Rel8 is prefix=0x43 & Rel8 {
+    local taken:1 = z == 0;
+    delayslot(1);
+    if (taken) goto Rel8;
+}
+
+:bzd Rel8 is prefix=0x44 & Rel8 {
+    local taken:1 = z != 0;
+    delayslot(1);
+    if (taken) goto Rel8;
+}
+
+:bgtd Rel8 is prefix=0x45 & Rel8 {
+    local taken:1 = gt != 0;
+    delayslot(1);
+    if (taken) goto Rel8;
+}
+
+:bled Rel8 is prefix=0x46 & Rel8 {
+    local taken:1 = gt == 0;
+    delayslot(1);
+    if (taken) goto Rel8;
+}
+
+:bltd Rel8 is prefix=0x47 & Rel8 {
+    local taken:1 = ge == 0;
+    delayslot(1);
+    if (taken) goto Rel8;
+}
+
+# The compact zero test has an implicit r0r1 operand. The same form skips
+# null callback pointers, successful assertion checks, and zero inputs to CLZ.
+:bz r0r1,Rel8 is prefix=0x39 & r0r1 & Rel8 {
+    if (r0r1 == 0) goto Rel8;
+}
+
+:bzd r0r1,Rel8 is prefix=0x79 & r0r1 & Rel8 {
+    local taken:1 = r0r1 == 0;
+    delayslot(1);
+    if (taken) goto Rel8;
+}
+
+# The 394a pinctrl check skips an indirect call when r4r5 is null. The
+# 3945 string-copy check uses the same pair for the remaining fill count.
+:bz r4r5,Rel5Forward is prefix=0x39 & pair_imm_dst=2 & r4r5 & Rel5Forward {
+    if (r4r5 == 0) goto Rel5Forward;
+}
+
+:bzd r4r5,Rel5Forward is prefix=0x79 & pair_imm_dst=2 & r4r5 & Rel5Forward {
+    local taken:1 = r4r5 == 0;
+    delayslot(1);
+    if (taken) goto Rel5Forward;
+}
+
+# Long flag branches use a zero extension selector. Bit 0 also
+# varies between observed forward and backward encodings of the same test.
+:bz Rel12 is (word=0x98a0 | word=0x98a1) ; cond_test=0 & Rel12 {
+    if (z != 0) goto Rel12;
+}
+
+:bzd Rel12 is (word=0xd8a0 | word=0xd8a1) ; cond_test=0 & Rel12 {
+    local taken:1 = z != 0;
+    delayslot(1);
+    if (taken) goto Rel12;
+}
+
+:bnz Rel12 is (word=0x98b0 | word=0x98b1) ; cond_test=0 & Rel12 {
+    if (z == 0) goto Rel12;
+}
+
+:bnzd Rel12 is (word=0xd8b0 | word=0xd8b1) ; cond_test=0 & Rel12 {
+    local taken:1 = z == 0;
+    delayslot(1);
+    if (taken) goto Rel12;
+}
+
+:bge Rel12 is (word=0x98c0 | word=0x98c1) ; cond_test=0 & Rel12 {
+    if (ge != 0) goto Rel12;
+}
+
+:bged Rel12 is (word=0xd8c0 | word=0xd8c1) ; cond_test=0 & Rel12 {
+    local taken:1 = ge != 0;
+    delayslot(1);
+    if (taken) goto Rel12;
+}
+
+:bgt Rel12 is (word=0x98d0 | word=0x98d1) ; cond_test=0 & Rel12 {
+    if (gt != 0) goto Rel12;
+}
+
+:bgtd Rel12 is (word=0xd8d0 | word=0xd8d1) ; cond_test=0 & Rel12 {
+    local taken:1 = gt != 0;
+    delayslot(1);
+    if (taken) goto Rel12;
+}
+
+:ble Rel12 is (word=0x98e0 | word=0x98e1) ; cond_test=0 & Rel12 {
+    if (gt == 0) goto Rel12;
+}
+
+:bled Rel12 is word=0xd8e1 ; cond_test=0 & Rel12 {
+    local taken:1 = gt == 0;
+    delayslot(1);
+    if (taken) goto Rel12;
+}
+
+:ble Rel12 is word=0x98f1 ; cond_test=0 & Rel12 {
+    if (gt == 0) goto Rel12;
+}
+
+:blt Rel12 is (word=0x9920 | word=0x9921) ; cond_test=0 & Rel12 {
+    if (ge == 0) goto Rel12;
+}
+
+:bltd Rel12 is (word=0xd920 | word=0xd921) ; cond_test=0 & Rel12 {
+    local taken:1 = ge == 0;
+    delayslot(1);
+    if (taken) goto Rel12;
+}
+
+:bge Rel12 is (word=0x9930 | word=0x9931) ; cond_test=0 & Rel12 {
+    if (ge != 0) goto Rel12;
+}
+
+:bged Rel12 is (word=0xd930 | word=0xd931) ; cond_test=0 & Rel12 {
+    local taken:1 = ge != 0;
+    delayslot(1);
+    if (taken) goto Rel12;
+}
+
+# Bit 15 of the extension selects the even or odd lane. The three
+# low opcode bits select a lane index or a whole operand-register pair.
+RegisterBranchTarget: target is register_branch_disp
+    [ target = inst_start + 2 * register_branch_disp; ] {
+    export *[ram]:4 target;
+}
+
+BranchHalf: branch_reg_even is register_branch_align=0 & branch_reg_even & register_branch_lane=0 & register_branch_reserved=0 {
+    export branch_reg_even;
+}
+
+BranchHalf: branch_reg_odd is register_branch_align=0 & branch_reg_odd & register_branch_lane=1 & register_branch_reserved=0 {
+    export branch_reg_odd;
+}
+
+BranchAddr: branch_even_addr is address_branch_align=0 & branch_even_addr &
+    register_branch_lane=0 & register_branch_reserved=0 {
+    export branch_even_addr;
+}
+
+BranchAddr: branch_odd_addr is address_branch_align=0 & branch_odd_addr &
+    register_branch_lane=1 & register_branch_reserved=0 {
+    export branch_odd_addr;
+}
+
+:bnz BranchHalf,RegisterBranchTarget is register_branch_op=0x997 & BranchHalf & RegisterBranchTarget {
+    if (BranchHalf != 0) goto RegisterBranchTarget;
+}
+
+:bnzd BranchHalf,RegisterBranchTarget is register_branch_op=0xd97 & BranchHalf & RegisterBranchTarget {
+    local taken:1 = BranchHalf != 0;
+    delayslot(1);
+    if (taken) goto RegisterBranchTarget;
+}
+
+:bz BranchHalf,RegisterBranchTarget is register_branch_op=0x998 & BranchHalf & RegisterBranchTarget {
+    if (BranchHalf == 0) goto RegisterBranchTarget;
+}
+
+:bzd BranchHalf,RegisterBranchTarget is register_branch_op=0xd98 & BranchHalf & RegisterBranchTarget {
+    local taken:1 = BranchHalf == 0;
+    delayslot(1);
+    if (taken) goto RegisterBranchTarget;
+}
+
+:bnz branch_pair_reg,RegisterBranchTarget is register_branch_op=0x999 & branch_pair_reg & register_branch_align=0 &
+    register_branch_lane=0 & register_branch_reserved=0 & RegisterBranchTarget {
+    if (branch_pair_reg != 0) goto RegisterBranchTarget;
+}
+
+:bnzd branch_pair_reg,RegisterBranchTarget is register_branch_op=0xd99 & branch_pair_reg & register_branch_align=0 &
+    register_branch_lane=0 & register_branch_reserved=0 & RegisterBranchTarget {
+    local taken:1 = branch_pair_reg != 0;
+    delayslot(1);
+    if (taken) goto RegisterBranchTarget;
+}
+
+:bz branch_pair_reg,RegisterBranchTarget is register_branch_op=0x99a & branch_pair_reg & register_branch_align=0 &
+    register_branch_lane=0 & register_branch_reserved=0 & RegisterBranchTarget {
+    if (branch_pair_reg == 0) goto RegisterBranchTarget;
+}
+
+:bzd branch_pair_reg,RegisterBranchTarget is register_branch_op=0xd9a & branch_pair_reg & register_branch_align=0 &
+    register_branch_lane=0 & register_branch_reserved=0 & RegisterBranchTarget {
+    local taken:1 = branch_pair_reg == 0;
+    delayslot(1);
+    if (taken) goto RegisterBranchTarget;
+}
+
+:bnz BranchAddr,RegisterBranchTarget is register_branch_op=0x99b & BranchAddr & RegisterBranchTarget {
+    if (BranchAddr != 0) goto RegisterBranchTarget;
+}
+
+:bnzd BranchAddr,RegisterBranchTarget is register_branch_op=0xd9b & BranchAddr & RegisterBranchTarget {
+    local taken:1 = BranchAddr != 0;
+    delayslot(1);
+    if (taken) goto RegisterBranchTarget;
+}
+
+:bz BranchAddr,RegisterBranchTarget is register_branch_op=0x99c & BranchAddr & RegisterBranchTarget {
+    if (BranchAddr == 0) goto RegisterBranchTarget;
+}
+
+:bzd BranchAddr,RegisterBranchTarget is register_branch_op=0xd9c & BranchAddr & RegisterBranchTarget {
+    local taken:1 = BranchAddr == 0;
+    delayslot(1);
+    if (taken) goto RegisterBranchTarget;
+}
+
+# AGN tests the old hardware loop count and decrements it on either path.
+# Nano loads full-width counts, including 100000 in the polling loops.
+macro next_iteration(counter, taken) {
+    taken = counter != 0;
+    counter = counter - 1;
+}
+
+:agn2 Rel8 is prefix=0x02 & Rel8 {
+    local taken:1;
+    next_iteration(c6, taken);
+    if (taken) goto Rel8;
+}
+
+# The observed AGN2D loops are backward. The positive 425d word in the
+# formatter would otherwise introduce a branch into an OR extension word.
+:agn2d Rel8 is prefix=0x42 & rel8_negative=1 & Rel8 {
+    local taken:1;
+    next_iteration(c6, taken);
+    delayslot(1);
+    if (taken) goto Rel8;
+}
+
+:agn0 Rel12 is word=0x9860 ; cond_test=0 & Rel12 {
+    local taken:1;
+    next_iteration(c4, taken);
+    if (taken) goto Rel12;
+}
+
+:agn0d Rel12 is word=0xd860 ; cond_test=0 & Rel12 {
+    local taken:1;
+    next_iteration(c4, taken);
+    delayslot(1);
+    if (taken) goto Rel12;
+}
+
+:agn1 Rel12 is word=0x9870 ; cond_test=0 & Rel12 {
+    local taken:1;
+    next_iteration(c5, taken);
+    if (taken) goto Rel12;
+}
+
+:agn1d Rel12 is word=0xd870 ; cond_test=0 & Rel12 {
+    local taken:1;
+    next_iteration(c5, taken);
+    delayslot(1);
+    if (taken) goto Rel12;
+}
+
+:agn3 Rel12 is word=0x9890 ; cond_test=0 & Rel12 {
+    local taken:1;
+    next_iteration(c7, taken);
+    if (taken) goto Rel12;
+}
+
+:agn3d Rel12 is word=0xd890 ; cond_test=0 & Rel12 {
+    local taken:1;
+    next_iteration(c7, taken);
+    delayslot(1);
+    if (taken) goto Rel12;
+}
+
+# The divide and remainder packets run setup code after the prefix. They load
+# C4 and prime the carry where needed, then repeat through Rel12.
+# Mark the observed loop ends with the distance back to their first operation.
+RepeatStart: target is repeat_back [ target = inst_start - 2 * repeat_back; ] {
+    export *[ram]:4 target;
+}
+
+:repeatd Rel12 is word=0xd946 ; ext=0x8011 & Rel12
+    [ repeat_back=4; globalset(Rel12, repeat_back); ] {
+    repeat_end_pc = &Rel12;
+}
+
+:repeatd Rel12 is word=0xd947 ; ext=0x8015 & Rel12
+    [ repeat_back=6; globalset(Rel12, repeat_back); ] {
+    repeat_end_pc = &Rel12;
+}
+
+:repeatd Rel12 is word=0xd948 ; ext=0x0016 & Rel12
+    [ repeat_back=6; globalset(Rel12, repeat_back); ] {
+    repeat_end_pc = &Rel12;
+}
+
+# The first shift after each D941 prefix primes carry for the first
+# iteration. The ADDC at the end supplies carry to the next iteration.
+:repeatd Rel12 is word=0xd941 ; ext=0x800d & Rel12
+    [ repeat_back=10; globalset(Rel12, repeat_back); ] {
+    repeat_end_pc = &Rel12;
+}
+
+:repeatd Rel12 is word=0xd941 ; ext=0x800f & Rel12
+    [ repeat_back=12; globalset(Rel12, repeat_back); ] {
+    repeat_end_pc = &Rel12;
+}
+
+macro finish_repeat(start) {
+    if (repeat_end_pc != inst_start) goto <done>;
+    if (c4 == 0) goto <clear>;
+    c4 = c4 - 1;
+    if (c4 != 0) goto start;
+<clear>
+    repeat_end_pc = 0;
+<done>
+}
+
+# Preserve conditional flow for other repeat packets and unrecognized selectors.
+define pcodeop zsp_condition;
+
+:bc cond_op,cond_test,Rel12 is
+    (cond_group=0x986 | cond_group=0x987 | word=0x9890 |
+     cond_group=0x98a | word=0x98b1 |
+     cond_group=0x992 | cond_group=0x993 | cond_group=0x994 |
+     cond_group=0x997 | cond_group=0x998 | cond_group=0x999 |
+     cond_group=0x99a | cond_group=0x99b | cond_group=0x99c) &
+    cond_op ; cond_test & Rel12 {
+    local taken:1 = zsp_condition(cond_op:2, cond_test:1);
+    if (taken) goto Rel12;
+}
+
+:bcd cond_op,cond_test,Rel12 is
+    (cond_group=0xd86 | word=0xd870 | word=0xd890 | cond_group=0xd8a |
+     cond_group=0xd8b | word=0xd8c1 | word=0xd8d1 | word=0xd8e1 |
+     cond_group=0xd92 | cond_group=0xd93 | cond_group=0xd94 | word=0xd956 |
+     cond_group=0xd97 | cond_group=0xd98 | cond_group=0xd99 |
+     cond_group=0xd9a | cond_group=0xd9b | cond_group=0xd9c) &
+    cond_op ; cond_test & Rel12 {
+    local taken:1 = zsp_condition(cond_op:2, cond_test:1);
+    delayslot(2);
+    if (taken) goto Rel12;
+}
+
+:br PairTarget is word=0x9800 ; PairTarget {
+    goto [PairTarget];
+}
+
+:br ATarget is word=0x9810 ; ATarget {
+    goto [ATarget];
+}
+
+:brd PairTarget is word=0xd800 ; PairTarget {
+    local target:4 = PairTarget;
+    delayslot(2);
+    goto [target];
+}
+
+:call ATarget is word=0x9820 ; ATarget {
+    rpc = inst_next;
+    call [ATarget];
+}
+
+:call PairTarget is word=0x9830 ; PairTarget {
+    rpc = inst_next;
+    call [PairTarget];
+}
+
+:calld ATarget is word=0xd820 ; ATarget {
+    local target:4 = ATarget;
+    rpc = inst_next;
+    delayslot(2);
+    call [target];
+}
+
+:calld PairTarget is word=0xd830 ; PairTarget {
+    local target:4 = PairTarget;
+    rpc = inst_next;
+    delayslot(2);
+    call [target];
+}
+
+:ret is word=0x3800 {
+    return [rpc];
+}
+
+:retd is word=0x3801 {
+    local address:4 = rpc;
+    delayslot(2);
+    return [address];
+}
+
+# The low field reaches the last delay instruction in halfwords. SLEIGH
+# includes the whole last instruction, including any extension halfwords.
+:retd word is (encoding=0x3804 | encoding=0x7804) & word {
+    local address:4 = rpc;
+    delayslot(8);
+    return [address];
+}
+
+:retd word is (encoding=0x3805 | encoding=0x7805) & word {
+    local address:4 = rpc;
+    delayslot(10);
+    return [address];
+}
+
+:retd word is encoding=0x3808 & word {
+    local address:4 = rpc;
+    delayslot(16);
+    return [address];
+}
+
+:retd word is (encoding=0x3803 | encoding=0x7803) & word {
+    local address:4 = rpc;
+    delayslot(6);
+    return [address];
+}
+
+ReturnStoreSlot: address is epsilon [ address = inst_start + 6; ] {
+    export *:4 address;
+}
+
+# The 7806 packet at 0x9001c504 includes a halfword store and a shift
+# that have independent data effects. Decode that store as part of the
+# enclosing delay span so Ghidra does not try to open a nested slot.
+:retd word is encoding=0x7806 & word & ReturnStoreSlot
+    [ return_slot=1; globalset(ReturnStoreSlot, return_slot); ] {
+    local address:4 = rpc;
+    delayslot(12);
+    return [address];
+}
+
+:retd word is encoding=0x3806 & word {
+    local address:4 = rpc;
+    delayslot(12);
+    return [address];
+}
+
+:retd word is encoding=0x7807 & word {
+    local address:4 = rpc;
+    delayslot(14);
+    return [address];
+}
+
+:retd word is encoding=0x7800 & word {
+    local address:4 = rpc;
+    delayslot(1);
+    return [address];
+}
+
+:retd word is (encoding=0x3802 | encoding=0x7802) & word {
+    local address:4 = rpc;
+    delayslot(4);
+    return [address];
+}
+
+:retd word is encoding=0x7809 & word {
+    local address:4 = rpc;
+    delayslot(18);
+    return [address];
+}
+
+# Narrowly identify the entry and return encodings observed around nested calls.
+# Keep the save area and stack adjustment opaque until the frame layout is known.
+define pcodeop zsp_save_frame;
+define pcodeop zsp_restore_frame;
+
+:enter word is (encoding=0x3b20 | encoding=0x3b21 | encoding=0x3b24 |
+                encoding=0x3b40 | encoding=0x3b41 | encoding=0x3b43 |
+                encoding=0x3b44 | encoding=0x3b45 | encoding=0x3b47 |
+                encoding=0x3b4c | encoding=0x3b55 | encoding=0x3b63 |
+                encoding=0x3b65 | encoding=0x3b67 | encoding=0x3b6f |
+                encoding=0x3b75 | encoding=0x3b77 | encoding=0x3b8f |
+                encoding=0x3b9f | encoding=0x3baf | encoding=0x3bbf |
+                encoding=0x3bcf | encoding=0x3bdf |
+                encoding=0x7b20 | encoding=0x7b21 | encoding=0x7b24 |
+                encoding=0x7b40 | encoding=0x7b41 | encoding=0x7b43 |
+                encoding=0x7b44 | encoding=0x7b45 | encoding=0x7b47 |
+                encoding=0x7b4c | encoding=0x7b4d | encoding=0x7b63 | encoding=0x7b65 |
+                encoding=0x7b67 | encoding=0x7b6f | encoding=0x7b77 |
+                encoding=0x7b9f | encoding=0x7ba4 | encoding=0x7bbf |
+                encoding=0x7bcc | encoding=0x7bcf | encoding=0x7bdf) & word {
+    zsp_save_frame(word:2, a7, rpc);
+}
+
+:retframe is (word=0x3a20 | word=0x3a21 | word=0x3a24 | word=0x3a40 |
+              word=0x3a41 | word=0x3a43 | word=0x3a44 | word=0x3a45 |
+              word=0x3a47 | word=0x3a4c | word=0x3a4d | word=0x3a55 |
+              word=0x3a63 | word=0x3a65 | word=0x3a67 | word=0x3a6f |
+              word=0x3a75 | word=0x3a77 | word=0x3a8f | word=0x3a9f |
+              word=0x3aa4 | word=0x3aaf | word=0x3abf | word=0x3acc |
+              word=0x3acf | word=0x3adf) {
+    local target:4 = zsp_restore_frame(a7, rpc);
+    return [target];
+}
+
+:retframed is (word=0x7a20 | word=0x7a21 | word=0x7a24 | word=0x7a40 |
+               word=0x7a41 | word=0x7a43 | word=0x7a44 | word=0x7a45 |
+               word=0x7a47 | word=0x7a55 | word=0x7a63 | word=0x7a65 |
+               word=0x7a67 | word=0x7a6f | word=0x7abf | word=0x7adf) {
+    local target:4 = zsp_restore_frame(a7, rpc);
+    delayslot(2);
+    return [target];
+}
+
+# These two long entry/return pairs repeat the register selector and extension.
+:enter "0x9472","0xf00b" is word=0x9472 ; ext=0xf00b {
+    zsp_save_frame(0xf00b9472:4, a7, rpc);
+}
+
+:enter "0x947f","0xf02b" is word=0x947f ; ext=0xf02b {
+    zsp_save_frame(0xf02b947f:4, a7, rpc);
+}
+
+:retframe is word=0x9962 ; ext=0xf00b {
+    local target:4 = zsp_restore_frame(a7, rpc);
+    return [target];
+}
+
+:retframe is word=0x996f ; ext=0xf02b {
+    local target:4 = zsp_restore_frame(a7, rpc);
+    return [target];
+}
+
+:reti is word=0x9850 ; ext=0 {
+    return [tpc];
+}
+
+:mov a_dst,Imm32 is mov32_op=0x640 & a_dst & Imm32 {
+    a_dst = Imm32;
+}
+
+:mov pair_dst,Imm32 is mov32_op=0x641 & pair_dst & Imm32 {
+    pair_dst = Imm32;
+}
+
+:mov r_dst,simm16 is (r_imm_op=0x800 | r_imm_op=0x804 | r_imm_op=0x806) &
+    r_dst ; simm16 {
+    r_dst = simm16;
+}
+
+:movd r_dst,simm16 is (r_imm_op=0xc00 | r_imm_op=0xc04 | r_imm_op=0xc06) &
+    r_dst ; simm16 {
+    delayslot(1);
+    r_dst = simm16;
+}
+
+# Floating-point classification constructs 0xff000000 with ff00 and
+# 0x7ff00000 with 7ff0. The low half of the destination is cleared.
+:movh.e cmp_pair,imm16 is r_imm_op=0x802 & cmp_reserved=0 & cmp_pair ; imm16 {
+    cmp_pair = zext(imm16:2) << 16;
+}
+
+:movz.e cmp_pair,pred_move_imm is r_imm_op=0x830 & cmp_reserved=0 & cmp_pair ;
+    pred_move_cond=1 & pred_move_imm {
+    if (z == 0) goto <done>;
+    cmp_pair = pred_move_imm:4;
+<done>
+}
+
+:movge.e cmp_pair,pred_move_imm is r_imm_op=0x830 & cmp_reserved=0 & cmp_pair ;
+    pred_move_cond=0 & pred_move_imm {
+    if (ge == 0) goto <done>;
+    cmp_pair = pred_move_imm:4;
+<done>
+}
+
+:movge.e.d cmp_pair,pred_move_imm is r_imm_op=0xc30 & cmp_reserved=0 & cmp_pair ;
+    pred_move_cond=0 & pred_move_imm {
+    local taken:1 = ge;
+    delayslot(1);
+    if (taken == 0) goto <done>;
+    cmp_pair = pred_move_imm:4;
+<done>
+}
+
+:movlt.e cmp_pair,pred_move_imm is r_imm_op=0x830 & cmp_reserved=0 & cmp_pair ;
+    pred_move_cond=4 & pred_move_imm {
+    if (ge != 0) goto <done>;
+    cmp_pair = pred_move_imm:4;
+<done>
+}
+
+:movnz.e cmp_pair,pred_move_imm is r_imm_op=0x830 & cmp_reserved=0 & cmp_pair ;
+    pred_move_cond=5 & pred_move_imm {
+    if (z != 0) goto <done>;
+    cmp_pair = pred_move_imm:4;
+<done>
+}
+
+:mov r_short,imm4 is prefix=0x12 & r_short & imm4 {
+    r_short = imm4;
+}
+
+:movd r_short,imm4 is prefix=0x52 & r_short & imm4 {
+    delayslot(1);
+    r_short = imm4;
+}
+
+:mov move_dst,r_dst is prefix=0x13 & move_dst & r_dst {
+    move_dst = r_dst;
+}
+
+:movd move_dst,r_dst is prefix=0x53 & move_dst & r_dst {
+    local value:2 = r_dst;
+    delayslot(1);
+    move_dst = value;
+}
+
+# Only the zero flag is established by the conditional branches after these moves.
+:movs move_dst,r_dst is prefix=0x15 & move_dst & r_dst {
+    move_dst = r_dst;
+    z = r_dst == 0;
+}
+
+:movs.d move_dst,r_dst is prefix=0x55 & move_dst & r_dst {
+    local value:2 = r_dst;
+    delayslot(1);
+    move_dst = value;
+    z = value == 0;
+}
+
+:zext.e compact_pair_dst,r_dst is prefix=0x16 & compact_pair_dst & compact_pair_dst_lane=0 & r_dst {
+    compact_pair_dst = zext(r_dst);
+}
+
+:zext.e.d compact_pair_dst,r_dst is prefix=0x56 & compact_pair_dst & compact_pair_dst_lane=0 & r_dst {
+    local value:4 = zext(r_dst);
+    delayslot(1);
+    compact_pair_dst = value;
+}
+
+# The observed address immediates have bit 15 clear.
+:mov a_alu,imm16 is a_alu_op=0x1088 & a_alu ; imm16_sign=0 & imm16 {
+    a_alu = imm16;
+}
+
+:movd a_alu,imm16 is a_alu_op=0x1888 & a_alu ; imm16_sign=0 & imm16 {
+    delayslot(1);
+    a_alu = imm16;
+}
+
+:mov pair_imm_dst,PairImm6 is pair_imm_op=0x1a & pair_imm_dst & PairImm6 {
+    pair_imm_dst = PairImm6;
+}
+
+# The bit-14 variant follows the delayed writeback convention of f130/f148.
+:movd pair_imm_dst,PairImm6 is pair_imm_op=0x3a & pair_imm_dst & PairImm6 {
+    delayslot(1);
+    pair_imm_dst = PairImm6;
+}
+
+:mov arf_to_orf_dst,arf_to_orf_src is register_move_op=0x17 & arf_to_orf_reserved=0 &
+                                     arf_to_orf_dst & arf_to_orf_src {
+    arf_to_orf_dst = arf_to_orf_src;
+}
+
+:movd arf_to_orf_dst,arf_to_orf_src is register_move_op=0x97 & arf_to_orf_reserved=0 &
+                                      arf_to_orf_dst & arf_to_orf_src {
+    local value:4 = arf_to_orf_src;
+    delayslot(1);
+    arf_to_orf_dst = value;
+}
+
+:mov arf_to_orf_dst,move_pair_src is register_move_op=0x16 & move_src_reserved=0 &
+                                    arf_to_orf_dst & move_pair_src {
+    arf_to_orf_dst = move_pair_src;
+}
+
+:movd arf_to_orf_dst,move_pair_src is register_move_op=0x96 & move_src_reserved=0 &
+                                     arf_to_orf_dst & move_pair_src {
+    local value:4 = move_pair_src;
+    delayslot(1);
+    arf_to_orf_dst = value;
+}
+
+:mov move_addr_dst,move_addr_src is register_move_op=0x1a & move_addr_reserved=0 &
+                                    move_addr_dst & move_addr_src {
+    move_addr_dst = move_addr_src;
+}
+
+:movd move_addr_dst,move_addr_src is register_move_op=0x9a & move_addr_reserved=0 &
+                                     move_addr_dst & move_addr_src {
+    local value:4 = move_addr_src;
+    delayslot(1);
+    move_addr_dst = value;
+}
+
+:mov orf_to_arf_dst,orf_to_arf_src is register_move_op=0x18 & orf_to_arf_reserved=0 &
+                                     orf_to_arf_dst & orf_to_arf_src {
+    orf_to_arf_dst = orf_to_arf_src;
+}
+
+:movd orf_to_arf_dst,orf_to_arf_src is register_move_op=0x98 & orf_to_arf_reserved=0 &
+                                     orf_to_arf_dst & orf_to_arf_src {
+    local value:4 = orf_to_arf_src;
+    delayslot(1);
+    orf_to_arf_dst = value;
+}
+
+# A table walk at 0x9000c486 adds the record displacement to the address.
+:add orf_to_arf_dst,orf_to_arf_src is register_move_op=0x19 & orf_to_arf_reserved=0 &
+                                    orf_to_arf_dst & orf_to_arf_src {
+    orf_to_arf_dst = orf_to_arf_dst + orf_to_arf_src;
+}
+
+:add.d orf_to_arf_dst,orf_to_arf_src is register_move_op=0x99 & orf_to_arf_reserved=0 &
+                                      orf_to_arf_dst & orf_to_arf_src {
+    local result:4 = orf_to_arf_dst + orf_to_arf_src;
+    delayslot(1);
+    orf_to_arf_dst = result;
+}
+
+# Selectors are recovered from the context save and restore code. Control
+# registers with unknown semantics use opaque reads and writes.
+define pcodeop zsp_read_control;
+define pcodeop zsp_write_control;
+
+# The polling routine branches on zero immediately after testing either bit.
+:bitt bit_ctrl_id,ctrl_bit is (word=0x81a0 | word=0x81a1) & bit_ctrl_id ;
+    ctrl_poll_reserved=0 & ctrl_bit {
+    local value:2 = zsp_read_control(bit_ctrl_id:1);
+    z = ((value >> ctrl_bit) & 1) == 0;
+}
+
+# The system-mode and timer controls use 80eN to clear bits. The interrupt
+# controls use 81cN with the same 16-bit operands.
+:bitc bit_ctrl_id,ctrl_bit is (encoding=0x80e1 | encoding=0x80e2 |
+                              encoding=0x81c8 | encoding=0x81c9) & bit_ctrl_id ;
+    ctrl_bit_upper=0 & ctrl_bit {
+    local value:2 = zsp_read_control(bit_ctrl_id:1);
+    zsp_write_control(bit_ctrl_id:1, value & ~(1:2 << ctrl_bit));
+}
+
+# Trap services set the c1 power-mode bits. The timer routines set c2
+# enable and reload bits with the same instruction format.
+:bits bit_ctrl_id,ctrl_bit is (encoding=0x8121 | encoding=0x8122) & bit_ctrl_id ;
+    ctrl_bit_upper=0 & ctrl_bit {
+    local value:2 = zsp_read_control(bit_ctrl_id:1);
+    zsp_write_control(bit_ctrl_id:1, value | (1:2 << ctrl_bit));
+}
+
+:bits short_ctrl_id,short_ctrl_bit is (r_imm_op=0x108 | r_imm_op=0x109) &
+    short_ctrl_id & short_ctrl_bit {
+    local value:2 = zsp_read_control(short_ctrl_id:1);
+    zsp_write_control(short_ctrl_id:1, value | (1:2 << short_ctrl_bit));
+}
+
+:mov ctrl_read_reg,ctrl_read_id is word=0xb130 ;
+    ctrl_read_reserved=0 & ctrl_read_upper=0 & ctrl_read_reg & ctrl_read_id {
+    ctrl_read_reg = zsp_read_control(ctrl_read_id:1);
+}
+
+:movd ctrl_read_reg,ctrl_read_id is word=0xf130 ;
+    ctrl_read_reserved=0 & ctrl_read_upper=0 & ctrl_read_reg & ctrl_read_id {
+    local value:2 = zsp_read_control(ctrl_read_id:1);
+    delayslot(1);
+    ctrl_read_reg = value;
+}
+
+:mov ctrl_read_pair,ctrl_read_id is word=0xb148 ;
+    ctrl_read_reserved=0 & ctrl_read_upper=0 & ctrl_read_align=0 &
+    ctrl_read_pair & ctrl_read_id {
+    ctrl_read_pair = zsp_read_control(ctrl_read_id:1);
+}
+
+:mov ctrl_read_pair,"c14" is word=0xb148 ;
+    ctrl_read_reserved=0 & ctrl_read_upper=0 & ctrl_read_align=0 &
+    ctrl_read_pair & ctrl_read_id=14 {
+    ctrl_read_pair = tpc;
+}
+
+:movd ctrl_read_pair,ctrl_read_id is word=0xf148 ;
+    ctrl_read_reserved=0 & ctrl_read_upper=0 & ctrl_read_align=0 &
+    ctrl_read_pair & ctrl_read_id {
+    local value:4 = zsp_read_control(ctrl_read_id:1);
+    delayslot(1);
+    ctrl_read_pair = value;
+}
+
+:movd ctrl_read_pair,"c14" is word=0xf148 ;
+    ctrl_read_reserved=0 & ctrl_read_upper=0 & ctrl_read_align=0 &
+    ctrl_read_pair & ctrl_read_id=14 {
+    local value:4 = tpc;
+    delayslot(1);
+    ctrl_read_pair = value;
+}
+
+:mov ctrl_read_reg,loop_read_id is word=0xb130 ;
+    ctrl_read_reserved=0 & ctrl_read_upper=0 & ctrl_read_reg &
+    ctrl_read_id>=4 & ctrl_read_id<=7 & loop_read_id {
+    ctrl_read_reg = loop_read_id:2;
+}
+
+:movd ctrl_read_reg,loop_read_id is word=0xf130 ;
+    ctrl_read_reserved=0 & ctrl_read_upper=0 & ctrl_read_reg &
+    ctrl_read_id>=4 & ctrl_read_id<=7 & loop_read_id {
+    local value:2 = loop_read_id:2;
+    delayslot(1);
+    ctrl_read_reg = value;
+}
+
+:mov ctrl_read_pair,loop_read_id is word=0xb148 ;
+    ctrl_read_reserved=0 & ctrl_read_upper=0 & ctrl_read_align=0 &
+    ctrl_read_pair & ctrl_read_id>=4 & ctrl_read_id<=7 & loop_read_id {
+    ctrl_read_pair = loop_read_id;
+}
+
+:movd ctrl_read_pair,loop_read_id is word=0xf148 ;
+    ctrl_read_reserved=0 & ctrl_read_upper=0 & ctrl_read_align=0 &
+    ctrl_read_pair & ctrl_read_id>=4 & ctrl_read_id<=7 & loop_read_id {
+    local value:4 = loop_read_id;
+    delayslot(1);
+    ctrl_read_pair = value;
+}
+
+:mov ctrl_write_id,ctrl_write_reg is word=0xb138 ;
+    ctrl_write_reserved=0 & ctrl_write_upper=0 & ctrl_write_id & ctrl_write_reg {
+    zsp_write_control(ctrl_write_id:1, ctrl_write_reg);
+}
+
+:mov loop_write_id,ctrl_write_reg is word=0xb158 ;
+    ctrl_write_reserved=0 & ctrl_write_upper=0 & ctrl_write_id>=4 &
+    ctrl_write_id<=7 & loop_write_id & ctrl_write_reg {
+    loop_write_id = zext(ctrl_write_reg);
+}
+
+:movd loop_write_id,ctrl_write_reg is word=0xf158 ;
+    ctrl_write_reserved=0 & ctrl_write_upper=0 & ctrl_write_id>=4 &
+    ctrl_write_id<=7 & loop_write_id & ctrl_write_reg {
+    local count:4 = zext(ctrl_write_reg);
+    delayslot(1);
+    loop_write_id = count;
+}
+
+:mov ctrl_write_id,ctrl_write_pair is word=0xb150 ;
+    ctrl_write_reserved=0 & ctrl_write_upper=0 & ctrl_write_align=0 &
+    ctrl_write_id & ctrl_write_pair {
+    zsp_write_control(ctrl_write_id:1, ctrl_write_pair);
+}
+
+:mov loop_write_id,ctrl_write_pair is word=0xb150 ;
+    ctrl_write_reserved=0 & ctrl_write_upper=0 & ctrl_write_align=0 &
+    ctrl_write_id>=4 & ctrl_write_id<=7 & loop_write_id & ctrl_write_pair {
+    loop_write_id = ctrl_write_pair;
+}
+
+:mov "c14",ctrl_write_pair is word=0xb150 ;
+    ctrl_write_reserved=0 & ctrl_write_upper=0 & ctrl_write_align=0 &
+    ctrl_write_id=14 & ctrl_write_pair {
+    tpc = ctrl_write_pair;
+}
+
+# An interrupt vector calls a routine that returns a continuation in a0
+# and then writes c14 before reti transfers to that continuation.
+:mov "c14",ctrl_write_addr is word=0xb420 ; ext=0x3800 & ctrl_write_addr {
+    tpc = ctrl_write_addr;
+}
+
+:mov "c4",ctrl_write_addr is word=0xb420 ; ext=0x1006 & ctrl_write_addr {
+    c4 = ctrl_write_addr;
+}
+
+:movd "c4",ctrl_write_addr is word=0xf420 ; ext=0x1000 & ctrl_write_addr {
+    local value:4 = ctrl_write_addr;
+    delayslot(1);
+    c4 = value;
+}
+
+:movd ctrl_write_id,ctrl_write_pair is word=0xf150 ;
+    ctrl_write_id & ctrl_write_pair & ctrl_write_align=0 &
+    ctrl_write_reserved=0 & ctrl_write_upper=0 {
+    local value:4 = ctrl_write_pair;
+    delayslot(1);
+    zsp_write_control(ctrl_write_id:1, value);
+}
+
+:movd loop_write_id,ctrl_write_pair is word=0xf150 ;
+    ctrl_write_reserved=0 & ctrl_write_upper=0 & ctrl_write_align=0 &
+    ctrl_write_id>=4 & ctrl_write_id<=7 & loop_write_id & ctrl_write_pair {
+    local value:4 = ctrl_write_pair;
+    delayslot(1);
+    loop_write_id = value;
+}
+
+:movd "c14",ctrl_write_pair is word=0xf150 ;
+    ctrl_write_pair & ctrl_write_align=0 & ctrl_write_id=14 &
+    ctrl_write_reserved=0 & ctrl_write_upper=0 {
+    local value:4 = ctrl_write_pair;
+    delayslot(1);
+    tpc = value;
+}
+
+# Immediate count setup in the formatter and the division routines.
+:mov loop_imm_id,imm16 is loop_imm_op=0x2019 & loop_imm_id ; imm16 {
+    loop_imm_id = imm16;
+}
+
+:movd loop_imm_id,imm16 is loop_imm_op=0x3019 & loop_imm_id ; imm16 {
+    delayslot(1);
+    loop_imm_id = imm16;
+}
+
+# The interrupt epilogue restores c4 through c7 from saved operand pairs.
+:mov short_ctrl_write_id,move_pair_src is short_ctrl_write_op=0x37 &
+    short_ctrl_write_id & move_pair_src & move_src_reserved=0 {
+    short_ctrl_write_id = move_pair_src;
+}
+
+:movd short_ctrl_write_id,move_pair_src is short_ctrl_write_op=0x137 &
+    short_ctrl_write_id & move_pair_src & move_src_reserved=0 {
+    local value:4 = move_pair_src;
+    delayslot(1);
+    short_ctrl_write_id = value;
+}
+
+# The device emulation handler shifts 40-bit accumulators to pack and restore
+# their guard bytes. Only the observed eight-bit shift count is established.
+AccumShift8: accum_shift_imm is accum_shift_imm & accum_shift_count=8 &
+    accum_reserved_low=0 & accum_reserved_src=0 &
+    accum_reserved_dst=0 & accum_reserved_high=0 {
+    export *[const]:1 accum_shift_imm;
+}
+
+:shrl.f accum_dst_pair,accum_src_pair,AccumShift8 is word=0xb038 ;
+    accum_dst_pair & accum_dst_guard & accum_src_pair & accum_src_guard & AccumShift8 {
+    local value:5 = (zext(accum_src_guard) << 32) | zext(accum_src_pair);
+    local result:5 = value >> AccumShift8;
+    accum_dst_pair = result:4;
+    accum_dst_guard = result(4);
+}
+
+:shll.f accum_dst_pair,accum_src_pair,AccumShift8 is word=0xb040 ;
+    accum_dst_pair & accum_dst_guard & accum_src_pair & accum_src_guard & AccumShift8 {
+    local value:5 = (zext(accum_src_guard) << 32) | zext(accum_src_pair);
+    local result:5 = value << AccumShift8;
+    accum_dst_pair = result:4;
+    accum_dst_guard = result(4);
+}
+
+PairShift: accum_shift_imm is accum_shift_imm & accum_reserved_low=0 &
+    accum_reserved_src=0 & accum_reserved_dst=0 & accum_reserved_high=0 {
+    export *[const]:1 accum_shift_imm;
+}
+
+:shll.e accum_dst_pair,accum_src_pair,PairShift is word=0xb100 ;
+    accum_dst_pair & accum_src_pair & PairShift {
+    accum_dst_pair = accum_src_pair << PairShift;
+}
+
+:shrl.e accum_dst_pair,accum_src_pair,PairShift is word=0xb108 ;
+    accum_dst_pair & accum_src_pair & PairShift {
+    accum_dst_pair = accum_src_pair >> PairShift;
+}
+
+:shrl.e accum_dst_pair,accum_src_pair,PairShift is repeat_back!=0 & word=0xb108 ;
+    accum_dst_pair & accum_src_pair & PairShift & RepeatStart {
+    accum_dst_pair = accum_src_pair >> PairShift;
+    finish_repeat(RepeatStart);
+}
+
+:shll.e accum_dst_pair,accum_src_pair,pair_shift_reg is word=0xb090 ;
+    accum_dst_pair & accum_src_pair & pair_shift_reg &
+    accum_reserved_low=0 & accum_reserved_src=0 &
+    accum_reserved_dst=0 & accum_reserved_high=0 {
+    accum_dst_pair = accum_src_pair << (pair_shift_reg & 0x1f);
+}
+
+:shrl.e accum_dst_pair,accum_src_pair,pair_shift_reg is word=0xb098 ;
+    accum_dst_pair & accum_src_pair & pair_shift_reg &
+    accum_reserved_low=0 & accum_reserved_src=0 &
+    accum_reserved_dst=0 & accum_reserved_high=0 {
+    accum_dst_pair = accum_src_pair >> (pair_shift_reg & 0x1f);
+}
+
+:shll.e.d accum_dst_pair,accum_src_pair,pair_shift_reg is word=0xf090 ;
+    accum_dst_pair & accum_src_pair & pair_shift_reg &
+    accum_reserved_low=0 & accum_reserved_src=0 &
+    accum_reserved_dst=0 & accum_reserved_high=0 {
+    local result:4 = accum_src_pair << (pair_shift_reg & 0x1f);
+    delayslot(1);
+    accum_dst_pair = result;
+}
+
+:shrl.e.d accum_dst_pair,accum_src_pair,pair_shift_reg is word=0xf098 ;
+    accum_dst_pair & accum_src_pair & pair_shift_reg &
+    accum_reserved_low=0 & accum_reserved_src=0 &
+    accum_reserved_dst=0 & accum_reserved_high=0 {
+    local result:4 = accum_src_pair >> (pair_shift_reg & 0x1f);
+    delayslot(1);
+    accum_dst_pair = result;
+}
+
+:shra.e accum_dst_pair,accum_src_pair,pair_shift_reg is word=0xb0a0 ;
+    accum_dst_pair & accum_src_pair & pair_shift_reg &
+    accum_reserved_low=0 & accum_reserved_src=0 &
+    accum_reserved_dst=0 & accum_reserved_high=0 {
+    accum_dst_pair = accum_src_pair s>> (pair_shift_reg & 0x1f);
+}
+
+# The signed reciprocal-multiply path at 0x90019582 shifts a product word.
+:shra.e accum_dst_pair,accum_src_pair,PairShift is word=0xb0a8 ;
+    accum_dst_pair & accum_src_pair & PairShift {
+    accum_dst_pair = accum_src_pair s>> PairShift;
+}
+
+:shra.e.d accum_dst_pair,accum_src_pair,PairShift is word=0xf0a8 ;
+    accum_dst_pair & accum_src_pair & PairShift {
+    local result:4 = accum_src_pair s>> PairShift;
+    delayslot(1);
+    accum_dst_pair = result;
+}
+
+:shll.e.d accum_dst_pair,accum_src_pair,PairShift is word=0xf100 ;
+    accum_dst_pair & accum_src_pair & PairShift {
+    local result:4 = accum_src_pair << PairShift;
+    delayslot(1);
+    accum_dst_pair = result;
+}
+
+:shrl.e.d accum_dst_pair,accum_src_pair,PairShift is word=0xf108 ;
+    accum_dst_pair & accum_src_pair & PairShift {
+    local result:4 = accum_src_pair >> PairShift;
+    delayslot(1);
+    accum_dst_pair = result;
+}
+
+macro set_compare_flags(left, right) {
+    z = left == right;
+    ge = left s>= right;
+    gt = left s> right;
+}
+
+macro set_result_flags(result) {
+    z = result == 0;
+    ge = result s>= 0;
+    gt = result s> 0;
+}
+
+:cmp r_dst,simm16 is r_imm_op=0x838 & r_dst ; simm16 {
+    set_compare_flags(r_dst, simm16:2);
+}
+
+:cmp move_dst,r_dst is prefix=0x11 & move_dst & r_dst {
+    set_compare_flags(move_dst, r_dst);
+}
+
+:cmp alu16_src1,alu16_src2 is word=0xb358 ;
+    alu16_src1 & alu16_src2 & alu16_dst=0 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    set_compare_flags(alu16_src1, alu16_src2);
+}
+
+:cmp.d alu16_src1,alu16_src2 is word=0xf358 ;
+    alu16_src1 & alu16_src2 & alu16_dst=0 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    local left:2 = alu16_src1;
+    local right:2 = alu16_src2;
+    delayslot(1);
+    set_compare_flags(left, right);
+}
+
+# Address table scans compare the cursor against the end held in an ORF pair.
+:cmpu.a alu_address_src,alu_pair_src is word=0xb1e8 ;
+    alu_address_src & alu_pair_src & alu_pair_src_align=0 & alu_address_reserved=0 &
+    alu16_dst=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    z = alu_address_src == alu_pair_src;
+    ge = alu_address_src >= alu_pair_src;
+    gt = alu_address_src > alu_pair_src;
+}
+
+:cmpu r_dst,imm16 is r_imm_op=0x828 & r_dst ; imm16 {
+    z = r_dst == imm16;
+    ge = r_dst >= imm16;
+    gt = r_dst > imm16;
+}
+
+:cmpu.d r_dst,imm16 is r_imm_op=0xc28 & r_dst ; imm16 {
+    local left:2 = r_dst;
+    delayslot(1);
+    z = left == imm16;
+    ge = left >= imm16;
+    gt = left > imm16;
+}
+
+# Board configuration uses this comparison for unsigned 16-bit ADC bounds.
+:cmpu alu16_src1,alu16_src2 is word=0xb1f8 ;
+    alu16_src1 & alu16_src2 & alu16_dst=0 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    z = alu16_src1 == alu16_src2;
+    ge = alu16_src1 >= alu16_src2;
+    gt = alu16_src1 > alu16_src2;
+}
+
+:cmpu.d alu16_src1,alu16_src2 is word=0xf1f8 ;
+    alu16_src1 & alu16_src2 & alu16_dst=0 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    local left:2 = alu16_src1;
+    local right:2 = alu16_src2;
+    delayslot(1);
+    z = left == right;
+    ge = left >= right;
+    gt = left > right;
+}
+
+# The formatter places its conversion character in a1 and compares it
+# against 'o', 'X', and other format letters using this family.
+:cmp a_alu,simm16 is a_alu_op=0x105c & a_alu ; simm16 {
+    set_compare_flags(a_alu, sext(simm16:2));
+}
+
+:cmp.d a_alu,simm16 is a_alu_op=0x185c & a_alu ; simm16 {
+    local left:4 = a_alu;
+    delayslot(1);
+    set_compare_flags(left, sext(simm16:2));
+}
+
+:cmp.d r_dst,simm16 is r_imm_op=0xc38 & r_dst ; simm16 {
+    local left:2 = r_dst;
+    delayslot(1);
+    set_compare_flags(left, simm16:2);
+}
+
+:cmp.e arf_to_orf_dst,move_pair_src is register_move_op=0x11 &
+    move_src_reserved=0 & arf_to_orf_dst & move_pair_src {
+    set_compare_flags(arf_to_orf_dst, move_pair_src);
+}
+
+:cmp.e.d arf_to_orf_dst,move_pair_src is register_move_op=0x91 &
+    arf_to_orf_dst & move_pair_src & move_src_reserved=0 {
+    local left:4 = arf_to_orf_dst;
+    local right:4 = move_pair_src;
+    delayslot(1);
+    set_compare_flags(left, right);
+}
+
+:cmp.e cmp_pair,simm16 is r_imm_op=0x82c & cmp_reserved=0 & cmp_pair ; simm16 {
+    set_compare_flags(cmp_pair, sext(simm16:2));
+}
+
+:cmp.e pair_imm_dst,pair_imm_small is prefix=0x30 & pair_imm_dst & pair_imm_small {
+    set_compare_flags(pair_imm_dst, pair_imm_small:4);
+}
+
+:cmp.e.d pair_imm_dst,pair_imm_small is prefix=0x70 & pair_imm_dst & pair_imm_small {
+    local left:4 = pair_imm_dst;
+    delayslot(1);
+    set_compare_flags(left, pair_imm_small:4);
+}
+
+:cmp.e.d cmp_pair,simm16 is r_imm_op=0xc2c & cmp_reserved=0 & cmp_pair ; simm16 {
+    local left:4 = cmp_pair;
+    delayslot(1);
+    set_compare_flags(left, sext(simm16:2));
+}
+
+:add a_alu,simm16 is a_alu_op=0x108c & a_alu ; simm16 {
+    a_alu = a_alu + sext(simm16:2);
+}
+
+:add.d a_alu,simm16 is a_alu_op=0x188c & a_alu ; simm16 {
+    local result:4 = a_alu + sext(simm16:2);
+    delayslot(1);
+    a_alu = result;
+}
+
+:lea a_alu,"["^ar_imm_src^"+"^ar_imm_offset^"]" is a_alu_op=0x1090 & a_alu ;
+    ar_imm_src & ar_imm_offset & ar_imm_reserved=0 {
+    a_alu = ar_imm_src + ar_imm_offset;
+}
+
+:lea.d a_alu,"["^ar_imm_src^"+"^ar_imm_offset^"]" is a_alu_op=0x1890 & a_alu ;
+    ar_imm_src & ar_imm_offset & ar_imm_reserved=0 {
+    local address:4 = ar_imm_src + ar_imm_offset;
+    delayslot(1);
+    a_alu = address;
+}
+
+StackAddress: "[a7+"^offset^"]" is stack_mem_offset [ offset = 4 * stack_mem_offset; ] {
+    local address:4 = a7 + offset;
+    export address;
+}
+
+:lea double_mem_base,StackAddress is prefix=0x3d & double_mem_base & StackAddress {
+    double_mem_base = StackAddress;
+}
+
+:lea.d double_mem_base,StackAddress is prefix=0x7d & double_mem_base & StackAddress {
+    local address:4 = StackAddress;
+    delayslot(1);
+    double_mem_base = address;
+}
+
+AddressOffset: a_reg_pair is a_reg_pair & a_reg_reserved_low=0 &
+    a_reg_reserved_bit4=0 & a_reg_reserved_mid=0 & a_reg_reserved_high=0 {
+    export a_reg_pair;
+}
+
+:add a_reg_dst,a_reg_src,AddressOffset is word=0xb438 ;
+    a_reg_dst & a_reg_src & AddressOffset {
+    a_reg_dst = a_reg_src + AddressOffset;
+}
+
+:add.d a_reg_dst,a_reg_src,AddressOffset is word=0xf438 ;
+    a_reg_dst & a_reg_src & AddressOffset {
+    local result:4 = a_reg_src + AddressOffset;
+    delayslot(1);
+    a_reg_dst = result;
+}
+
+:sub a_reg_dst,a_reg_src,AddressOffset is word=0xb440 ;
+    a_reg_dst & a_reg_src & AddressOffset {
+    a_reg_dst = a_reg_src - AddressOffset;
+}
+
+:sub.d a_reg_dst,a_reg_src,AddressOffset is word=0xf440 ;
+    a_reg_dst & a_reg_src & AddressOffset {
+    local result:4 = a_reg_src - AddressOffset;
+    delayslot(1);
+    a_reg_dst = result;
+}
+
+:add.d a_reg_dst,a_reg_src,alu_address_src is word=0xf428 ;
+    a_reg_dst & a_reg_src & alu_address_src & alu_address_reserved=0 &
+    a_reg_reserved_mid=0 & a_reg_reserved_high=0 {
+    local result:4 = a_reg_src + alu_address_src;
+    delayslot(1);
+    a_reg_dst = result;
+}
+
+# The string-length routine subtracts the start address from its cursor.
+:sub a_reg_dst,a_reg_src,alu_address_src is word=0xb430 ;
+    a_reg_dst & a_reg_src & alu_address_src & alu_address_reserved=0 &
+    a_reg_reserved_mid=0 & a_reg_reserved_high=0 {
+    a_reg_dst = a_reg_src - alu_address_src;
+}
+
+:sub.d a_reg_dst,a_reg_src,alu_address_src is word=0xf430 ;
+    a_reg_dst & a_reg_src & alu_address_src & alu_address_reserved=0 &
+    a_reg_reserved_mid=0 & a_reg_reserved_high=0 {
+    local result:4 = a_reg_src - alu_address_src;
+    delayslot(1);
+    a_reg_dst = result;
+}
+
+# These immediate forms model the register result. Flag effects are unresolved.
+:and r_dst,imm16 is r_imm_op=0x808 & r_dst ; imm16 {
+    r_dst = r_dst & imm16;
+}
+
+:and.d r_dst,imm16 is r_imm_op=0xc08 & r_dst ; imm16 {
+    local result:2 = r_dst & imm16;
+    delayslot(1);
+    r_dst = result;
+}
+
+:and r_dst,alu_mask_src,alu_mask_imm is r_imm_op=0x83a & r_dst ;
+    alu_mask_src & alu_mask_imm & alu_mask_reserved=0 {
+    r_dst = alu_mask_src & alu_mask_imm;
+}
+
+:and.d r_dst,alu_mask_src,alu_mask_imm is r_imm_op=0xc3a & r_dst ;
+    alu_mask_src & alu_mask_imm & alu_mask_reserved=0 {
+    local result:2 = alu_mask_src & alu_mask_imm;
+    delayslot(1);
+    r_dst = result;
+}
+
+:and.e accum_dst_pair,accum_src_pair,alu_pair_src is word=0xb170 ;
+    accum_dst_pair & accum_src_pair & alu_pair_src & alu_pair_src_align=0 &
+    accum_reserved_low=0 & accum_reserved_src=0 & accum_reserved_dst=0 &
+    accum_reserved_high=0 {
+    accum_dst_pair = accum_src_pair & alu_pair_src;
+    z = accum_dst_pair == 0;
+}
+
+:and alu16_dst,alu16_src1,alu16_src2 is word=0xb168 ;
+    alu16_dst & alu16_src1 & alu16_src2 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    alu16_dst = alu16_src1 & alu16_src2;
+    z = alu16_dst == 0;
+}
+
+:bitt alu16_src1,alu16_shift_count is word=0xb160 ;
+    alu16_src1 & alu16_shift_count & alu16_dst=0 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    z = (alu16_src1 & (1:2 << alu16_shift_count)) == 0;
+}
+
+:bitt.d alu16_src1,alu16_shift_count is word=0xf160 ;
+    alu16_src1 & alu16_shift_count & alu16_dst=0 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    local clear:1 = (alu16_src1 & (1:2 << alu16_shift_count)) == 0;
+    delayslot(1);
+    z = clear;
+}
+
+:or.e accum_dst_pair,accum_src_pair,alu_pair_src is word=0xb240 ;
+    accum_dst_pair & accum_src_pair & alu_pair_src & alu_pair_src_align=0 &
+    accum_reserved_low=0 & accum_reserved_src=0 & accum_reserved_dst=0 &
+    accum_reserved_high=0 {
+    accum_dst_pair = accum_src_pair | alu_pair_src;
+    z = accum_dst_pair == 0;
+}
+
+:or.e.d accum_dst_pair,accum_src_pair,alu_pair_src is word=0xf240 ;
+    accum_dst_pair & accum_src_pair & alu_pair_src & alu_pair_src_align=0 &
+    accum_reserved_low=0 & accum_reserved_src=0 & accum_reserved_dst=0 &
+    accum_reserved_high=0 {
+    local result:4 = accum_src_pair | alu_pair_src;
+    delayslot(1);
+    accum_dst_pair = result;
+    z = result == 0;
+}
+
+:not alu16_dst,alu16_src2 is word=0xb250 ;
+    alu16_dst & alu16_src1=0 & alu16_src2 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    alu16_dst = ~alu16_src2;
+}
+
+:not.e accum_dst_pair,alu_pair_src is word=0xb2b8 ;
+    accum_dst_pair & alu_pair_src & alu_pair_src_align=0 &
+    alu16_src1=0 & accum_reserved_dst=0 & accum_reserved_high=0 {
+    accum_dst_pair = ~alu_pair_src;
+}
+
+# The binary conversion uses exponent 158 minus the leading zero count.
+:clz.e alu16_dst,alu_pair_src is word=0xb1b8 ;
+    alu16_dst & alu_pair_src & alu_pair_src_align=0 & alu16_src1=0 &
+    alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    local count:4 = lzcount(alu_pair_src);
+    alu16_dst = count:2;
+}
+
+:clz.e.d alu16_dst,alu_pair_src is word=0xf1b8 ;
+    alu16_dst & alu_pair_src & alu_pair_src_align=0 & alu16_src1=0 &
+    alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    local count:4 = lzcount(alu_pair_src);
+    delayslot(1);
+    alu16_dst = count:2;
+}
+
+:sext.e accum_dst_pair,alu16_src2 is word=0xb350 ;
+    accum_dst_pair & alu16_src1=0 & alu16_src2 & accum_reserved_dst=0 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    accum_dst_pair = sext(alu16_src2);
+}
+
+:sext.e.d accum_dst_pair,alu16_src2 is word=0xf350 ;
+    accum_dst_pair & alu16_src1=0 & alu16_src2 & accum_reserved_dst=0 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    local widened:4 = sext(alu16_src2);
+    delayslot(1);
+    accum_dst_pair = widened;
+}
+
+:or.e arf_to_orf_dst,move_pair_src is register_move_op=0x13 &
+    move_src_reserved=0 & arf_to_orf_dst & move_pair_src {
+    arf_to_orf_dst = arf_to_orf_dst | move_pair_src;
+    z = arf_to_orf_dst == 0;
+}
+
+:or.e.d arf_to_orf_dst,move_pair_src is register_move_op=0x93 &
+    arf_to_orf_dst & move_pair_src & move_src_reserved=0 {
+    local result:4 = arf_to_orf_dst | move_pair_src;
+    delayslot(1);
+    arf_to_orf_dst = result;
+    z = result == 0;
+}
+
+:or r_dst,imm16 is r_imm_op=0x80a & r_dst ; imm16 {
+    r_dst = r_dst | imm16;
+}
+
+:or.d r_dst,imm16 is r_imm_op=0xc0a & r_dst ; imm16 {
+    local result:2 = r_dst | imm16;
+    delayslot(1);
+    r_dst = result;
+}
+
+# The register forms model the 16-bit result. Flag effects are unresolved.
+:or alu16_dst,alu16_src1,alu16_src2 is word=0xb1b0 ;
+    alu16_dst & alu16_src1 & alu16_src2 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    alu16_dst = alu16_src1 | alu16_src2;
+}
+
+:ord alu16_dst,alu16_src1,alu16_src2 is word=0xf1b0 ;
+    alu16_dst & alu16_src1 & alu16_src2 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    local result:2 = alu16_src1 | alu16_src2;
+    delayslot(1);
+    alu16_dst = result;
+}
+
+# B2C0 uses the same register fields in the CRC input mix and division sign tests.
+:xor alu16_dst,alu16_src1,alu16_src2 is (word=0xb1d0 | word=0xb2c0) ;
+    alu16_dst & alu16_src1 & alu16_src2 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    alu16_dst = alu16_src1 ^ alu16_src2;
+}
+
+# The adjacent store is independent in the observed return and snapshot
+# packets. Lift the XOR result without claiming a separate flow slot.
+:xor.d alu16_dst,alu16_src1,alu16_src2 is word=0xf1d0 ;
+    alu16_dst & alu16_src1 & alu16_src2 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    alu16_dst = alu16_src1 ^ alu16_src2;
+}
+
+# Adjacent halfwords of the binary64 significand are shifted left by a byte.
+# Using the same source for both inputs reverses the bytes within a halfword.
+:packb alu16_dst,alu16_src1,alu16_src2 is word=0xb1d8 ;
+    alu16_dst & alu16_src1 & alu16_src2 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    alu16_dst = (alu16_src1 << 8) | (alu16_src2 >> 8);
+}
+
+:packb.d alu16_dst,alu16_src1,alu16_src2 is word=0xf1d8 ;
+    alu16_dst & alu16_src1 & alu16_src2 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    local result:2 = (alu16_src1 << 8) | (alu16_src2 >> 8);
+    delayslot(1);
+    alu16_dst = result;
+}
+
+# The zero-flag select appears at the end of Boolean leaf getters.
+:sel.z alu16_dst,alu16_src1,alu16_src2 is word=0xb020 ;
+    alu16_dst & alu16_src1 & alu16_src2 & alu16_reserved_low=0 &
+    alu16_reserved_mid=0 & alu16_reserved_high=2 {
+    if (z == 0) goto <nonzero>;
+    alu16_dst = alu16_src1;
+    goto <done>;
+<nonzero>
+    alu16_dst = alu16_src2;
+<done>
+}
+
+# The PSRAM code selects the lower-frequency latency only below 167 MHz.
+:sel.lt alu16_dst,alu16_src2,alu16_src1 is word=0xb020 ;
+    alu16_dst & alu16_src1 & alu16_src2 & alu16_reserved_low=0 &
+    alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    if (ge != 0) goto <at_least>;
+    alu16_dst = alu16_src2;
+    goto <done>;
+<at_least>
+    alu16_dst = alu16_src1;
+<done>
+}
+
+:sel.z.d alu16_dst,alu16_src1,alu16_src2 is word=0xf020 ;
+    alu16_dst & alu16_src1 & alu16_src2 & alu16_reserved_low=0 &
+    alu16_reserved_mid=0 & alu16_reserved_high=2 {
+    local result:2 = alu16_src1;
+    if (z != 0) goto <selected>;
+    result = alu16_src2;
+<selected>
+    delayslot(1);
+    alu16_dst = result;
+}
+
+# The complementary watchdog select uses the same input fields.
+:sel.nz alu16_dst,alu16_src1,alu16_src2 is word=0xb028 ;
+    alu16_dst & alu16_src1 & alu16_src2 & alu16_reserved_low=0 &
+    alu16_reserved_mid=0 & alu16_reserved_high=2 {
+    if (z != 0) goto <zero>;
+    alu16_dst = alu16_src1;
+    goto <done>;
+<zero>
+    alu16_dst = alu16_src2;
+<done>
+}
+
+# The two 64-bit dividers seed the remainder with the high dividend word
+# when the divisor has a high word and the first repeat is skipped.
+:selnz.e accum_dst_pair,alu_pair_src,accum_src_pair is word=0xb028 ;
+    ext=0xa048 & accum_dst_pair & alu_pair_src & accum_src_pair {
+    if (z != 0) goto <done>;
+    accum_dst_pair = alu_pair_src;
+<done>
+}
+
+:sel.nz.d alu16_dst,alu16_src1,alu16_src2 is word=0xf028 ;
+    alu16_dst & alu16_src1 & alu16_src2 & alu16_reserved_low=0 &
+    alu16_reserved_mid=0 & alu16_reserved_high=2 {
+    local result:2 = alu16_src1;
+    if (z == 0) goto <selected>;
+    result = alu16_src2;
+<selected>
+    delayslot(1);
+    alu16_dst = result;
+}
+
+# Dividers select a full tentative remainder after subtracting the divisor.
+# The signed division at 0x9001ae56 selects x or x+15 before shifting by four.
+:selge.e accum_dst_pair,accum_src_pair,alu_pair_src is word=0xb029 ;
+    accum_dst_pair & accum_src_pair & alu_pair_src & alu_pair_src_align=0 &
+    accum_reserved_low=0 & accum_reserved_src=0 & accum_reserved_dst=0 &
+    accum_reserved_high=2 {
+    if (ge == 0) goto <less>;
+    accum_dst_pair = accum_src_pair;
+    goto <done>;
+<less>
+    accum_dst_pair = alu_pair_src;
+<done>
+}
+
+:selge.e accum_dst_pair,accum_src_pair,alu_pair_src is word=0xb028 ;
+    (ext=0x0004 | ext=0x0006 | ext=0x210c | ext=0x294e) &
+    accum_dst_pair & accum_src_pair & alu_pair_src {
+    if (ge == 0) goto <done>;
+    accum_dst_pair = accum_src_pair;
+<done>
+}
+
+:selge.e.d accum_dst_pair,accum_src_pair,alu_pair_src is word=0xf029 ;
+    accum_dst_pair & accum_src_pair & alu_pair_src & alu_pair_src_align=0 &
+    accum_reserved_low=0 & accum_reserved_src=0 & accum_reserved_dst=0 &
+    accum_reserved_high=2 {
+    local taken:1 = ge;
+    local first:4 = accum_src_pair;
+    local second:4 = alu_pair_src;
+    delayslot(1);
+    if (taken == 0) goto <less>;
+    accum_dst_pair = first;
+    goto <done>;
+<less>
+    accum_dst_pair = second;
+<done>
+}
+
+# The bound at 0x900102ba is inclusive. r2 holds 511, r0 holds the input.
+:sel.ge alu16_dst,alu16_src1,alu16_src2 is word=0xb028 ;
+    alu16_dst & alu16_src1 & alu16_src2 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    if (ge == 0) goto <less>;
+    alu16_dst = alu16_src1;
+    goto <done>;
+<less>
+    alu16_dst = alu16_src2;
+<done>
+}
+
+:sel.ge.d alu16_dst,alu16_src1,alu16_src2 is word=0xf028 ;
+    alu16_dst & alu16_src1 & alu16_src2 & alu16_reserved_low=0 &
+    alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    local result:2 = alu16_src1;
+    if (ge != 0) goto <selected>;
+    result = alu16_src2;
+<selected>
+    delayslot(1);
+    alu16_dst = result;
+}
+
+# The trace counter has compared the old count with 63. Select 64 for
+# greater counts and the incremented value for counts below the cap.
+:sel.gt alu16_dst,alu16_src1,alu16_src2 is word=0xb021 ;
+    alu16_dst & alu16_src1 & alu16_src2 & alu16_reserved_low=0 &
+    alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    if (gt == 0) goto <alternate>;
+    alu16_dst = alu16_src1;
+    goto <done>;
+<alternate>
+    alu16_dst = alu16_src2;
+<done>
+}
+
+:add r_dst,simm16 is r_imm_op=0x824 & r_dst ; simm16 {
+    r_dst = r_dst + simm16;
+}
+
+:add move_dst,r_dst is prefix=0x14 & move_dst & r_dst {
+    move_dst = move_dst + r_dst;
+}
+
+:add alu16_dst,alu16_src1,alu16_src2 is word=0xb270 ;
+    alu16_dst & alu16_src1 & alu16_src2 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    alu16_dst = alu16_src1 + alu16_src2;
+}
+
+:sub alu16_dst,alu16_src1,alu16_src2 is word=0xb2e8 ;
+    alu16_dst & alu16_src1 & alu16_src2 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    alu16_dst = alu16_src1 - alu16_src2;
+}
+
+# The charger zero-extends the clamped value. The float packer clamps a shift at 63.
+:minu alu16_dst,alu16_src1,alu16_src2 is word=0xb2c8 ;
+    alu16_dst & alu16_src1 & alu16_src2 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    if (alu16_src1 > alu16_src2) goto <second>;
+    alu16_dst = alu16_src1;
+    goto <done>;
+<second>
+    alu16_dst = alu16_src2;
+<done>
+}
+
+:neg.e accum_dst_pair,alu_pair_src is word=0xb2b0 ;
+    accum_dst_pair & alu_pair_src & alu_pair_src_align=0 &
+    alu16_src1=0 & accum_reserved_dst=0 & accum_reserved_high=0 {
+    accum_dst_pair = -alu_pair_src;
+}
+
+macro absolute_pair(value) {
+    if (value s>= 0) goto <done>;
+    value = -value;
+<done>
+}
+
+:abs.e accum_dst_pair,alu_pair_src is word=0xb280 ;
+    accum_dst_pair & alu_pair_src & alu_pair_src_align=0 &
+    alu16_src1=0 & accum_reserved_dst=0 & accum_reserved_high=0 {
+    local value:4 = alu_pair_src;
+    absolute_pair(value);
+    accum_dst_pair = value;
+}
+
+:abs.e.d accum_dst_pair,alu_pair_src is word=0xf280 ;
+    accum_dst_pair & alu_pair_src & alu_pair_src_align=0 &
+    alu16_src1=0 & accum_reserved_dst=0 & accum_reserved_high=0 {
+    local value:4 = alu_pair_src;
+    absolute_pair(value);
+    delayslot(1);
+    accum_dst_pair = value;
+}
+
+macro write_pair_sum(destination, sum) {
+    destination = sum:4;
+    z = destination == 0;
+    cy = sum > 0xffffffff;
+}
+
+# The formatter adds its low words with 0a30, then uses b220 to carry
+# into the high word while checking the binary64 value 999999.5.
+:add.e arf_to_orf_dst,move_pair_src is register_move_op=0x14 &
+    arf_to_orf_dst & move_pair_src & move_src_reserved=0 {
+    local sum:8 = zext(arf_to_orf_dst) + zext(move_pair_src);
+    write_pair_sum(arf_to_orf_dst, sum);
+}
+
+:add.e.d arf_to_orf_dst,move_pair_src is register_move_op=0x94 &
+    arf_to_orf_dst & move_pair_src & move_src_reserved=0 {
+    local sum:8 = zext(arf_to_orf_dst) + zext(move_pair_src);
+    delayslot(1);
+    write_pair_sum(arf_to_orf_dst, sum);
+}
+
+:add.e accum_dst_pair,accum_src_pair,alu_pair_src is word=0xb210 ;
+    accum_dst_pair & accum_src_pair & alu_pair_src & alu_pair_src_align=0 &
+    accum_reserved_low=0 & accum_reserved_src=0 & accum_reserved_dst=0 &
+    accum_reserved_high=0 {
+    local sum:8 = zext(accum_src_pair) + zext(alu_pair_src);
+    write_pair_sum(accum_dst_pair, sum);
+}
+
+:add.e.d accum_dst_pair,accum_src_pair,alu_pair_src is word=0xf210 ;
+    accum_dst_pair & accum_src_pair & alu_pair_src & alu_pair_src_align=0 &
+    accum_reserved_low=0 & accum_reserved_src=0 & accum_reserved_dst=0 &
+    accum_reserved_high=0 {
+    local sum:8 = zext(accum_src_pair) + zext(alu_pair_src);
+    delayslot(1);
+    write_pair_sum(accum_dst_pair, sum);
+}
+
+:addc.e accum_dst_pair,accum_src_pair,alu_pair_src is word=0xb220 ;
+    accum_dst_pair & accum_src_pair & alu_pair_src & alu_pair_src_align=0 &
+    accum_reserved_low=0 & accum_reserved_src=0 & accum_reserved_dst=0 &
+    accum_reserved_high=0 {
+    local sum:8 = zext(accum_src_pair) + zext(alu_pair_src) + zext(cy);
+    write_pair_sum(accum_dst_pair, sum);
+}
+
+:addc.e accum_dst_pair,accum_src_pair,alu_pair_src is repeat_back!=0 & word=0xb220 ;
+    accum_dst_pair & accum_src_pair & alu_pair_src & alu_pair_src_align=0 &
+    accum_reserved_low=0 & accum_reserved_src=0 & accum_reserved_dst=0 &
+    accum_reserved_high=0 & RepeatStart {
+    local sum:8 = zext(accum_src_pair) + zext(alu_pair_src) + zext(cy);
+    write_pair_sum(accum_dst_pair, sum);
+    finish_repeat(RepeatStart);
+}
+
+:addc.e.d accum_dst_pair,accum_src_pair,alu_pair_src is word=0xf220 ;
+    accum_dst_pair & accum_src_pair & alu_pair_src & alu_pair_src_align=0 &
+    accum_reserved_low=0 & accum_reserved_src=0 & accum_reserved_dst=0 &
+    accum_reserved_high=0 {
+    local sum:8 = zext(accum_src_pair) + zext(alu_pair_src) + zext(cy);
+    delayslot(1);
+    write_pair_sum(accum_dst_pair, sum);
+}
+
+# The bit-width routine at 0x9001c664 subtracts the leading-zero count
+# from 32 with 0a86.
+:sub.e arf_to_orf_dst,move_pair_src is register_move_op=0x15 &
+    arf_to_orf_dst & move_pair_src & move_src_reserved=0 {
+    local left:4 = arf_to_orf_dst;
+    local right:4 = move_pair_src;
+    arf_to_orf_dst = left - right;
+    set_result_flags(arf_to_orf_dst);
+    cy = left >= right;
+}
+
+:sub.e accum_dst_pair,accum_src_pair,alu_pair_src is word=0xb228 ;
+    accum_dst_pair & accum_src_pair & alu_pair_src & alu_pair_src_align=0 &
+    accum_reserved_low=0 & accum_reserved_src=0 & accum_reserved_dst=0 &
+    accum_reserved_high=0 {
+    local left:4 = accum_src_pair;
+    local right:4 = alu_pair_src;
+    accum_dst_pair = left - right;
+    set_result_flags(accum_dst_pair);
+    cy = left >= right;
+}
+
+:sub.e.d accum_dst_pair,accum_src_pair,alu_pair_src is word=0xf228 ;
+    accum_dst_pair & accum_src_pair & alu_pair_src & alu_pair_src_align=0 &
+    accum_reserved_low=0 & accum_reserved_src=0 & accum_reserved_dst=0 &
+    accum_reserved_high=0 {
+    local left:4 = accum_src_pair;
+    local right:4 = alu_pair_src;
+    delayslot(1);
+    accum_dst_pair = left - right;
+    set_result_flags(accum_dst_pair);
+    cy = left >= right;
+}
+
+:subc.e accum_dst_pair,accum_src_pair,alu_pair_src is word=0xb238 ;
+    accum_dst_pair & accum_src_pair & alu_pair_src & alu_pair_src_align=0 &
+    accum_reserved_low=0 & accum_reserved_src=0 & accum_reserved_dst=0 &
+    accum_reserved_high=0 {
+    local left:8 = zext(accum_src_pair);
+    local right:8 = zext(alu_pair_src) + zext(cy == 0);
+    local difference:8 = left - right;
+    accum_dst_pair = difference:4;
+    set_result_flags(accum_dst_pair);
+    cy = left >= right;
+}
+
+# The formatter shifts a 16-bit limb through a remainder in the high
+# register of the same pair. One step consumes the next dividend bit.
+macro divide_step(result, partial, divisor) {
+    local quotient:2 = partial:2 << 1;
+    local remainder:4 = partial >> 15;
+    local modulus:4 = zext(divisor);
+    if (remainder < modulus) goto <write_result>;
+    remainder = remainder - modulus;
+    quotient = quotient | 1;
+<write_result>
+    result = (remainder << 16) | zext(quotient);
+}
+
+:divstep accum_dst_pair,accum_src_pair,alu16_src2 is word=0xb2f8 ;
+    accum_dst_pair & accum_src_pair & alu16_src2 & accum_reserved_low=0 &
+    accum_reserved_src=0 & accum_reserved_dst=0 & accum_reserved_high=0 {
+    divide_step(accum_dst_pair, accum_src_pair, alu16_src2);
+}
+
+:divstep.d accum_dst_pair,accum_src_pair,alu16_src2 is word=0xf2f8 ;
+    accum_dst_pair & accum_src_pair & alu16_src2 & accum_reserved_low=0 &
+    accum_reserved_src=0 & accum_reserved_dst=0 & accum_reserved_high=0 {
+    local result:4;
+    divide_step(result, accum_src_pair, alu16_src2);
+    delayslot(1);
+    accum_dst_pair = result;
+}
+
+:shll alu16_dst,alu16_src1,alu16_shift_count is word=0xb0e8 ;
+    alu16_dst & alu16_src1 & alu16_shift_count & alu16_reserved_low=0 &
+    alu16_reserved_high=0 {
+    alu16_dst = alu16_src1 << alu16_shift_count;
+}
+
+:shll alu16_dst,alu16_src1,pair_shift_reg is word=0xb0b8 ;
+    alu16_dst & alu16_src1 & pair_shift_reg &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    alu16_dst = alu16_src1 << (pair_shift_reg & 0x1f);
+}
+
+:shra alu16_dst,alu16_src1,alu16_shift_count is word=0xb0d8 ;
+    alu16_dst & alu16_src1 & alu16_shift_count & alu16_reserved_low=0 &
+    alu16_reserved_high=0 {
+    alu16_dst = alu16_src1 s>> alu16_shift_count;
+}
+
+:shrl alu16_dst,alu16_src1,alu16_shift_count is word=0xb0f0 ;
+    alu16_dst & alu16_src1 & alu16_shift_count & alu16_reserved_low=0 &
+    alu16_reserved_high=0 {
+    alu16_dst = alu16_src1 >> alu16_shift_count;
+}
+
+:shll.d alu16_dst,alu16_src1,alu16_shift_count is word=0xf0e8 ;
+    alu16_dst & alu16_src1 & alu16_shift_count & alu16_reserved_low=0 &
+    alu16_reserved_high=0 {
+    local result:2 = alu16_src1 << alu16_shift_count;
+    delayslot(1);
+    alu16_dst = result;
+}
+
+:shrl.d alu16_dst,alu16_src1,alu16_shift_count is word=0xf0f0 ;
+    alu16_dst & alu16_src1 & alu16_shift_count & alu16_reserved_low=0 &
+    alu16_reserved_high=0 {
+    local result:2 = alu16_src1 >> alu16_shift_count;
+    delayslot(1);
+    alu16_dst = result;
+}
+
+:add.e cmp_pair,simm16 is r_imm_op=0x82a & cmp_reserved=0 & cmp_pair ; simm16 {
+    cmp_pair = cmp_pair + sext(simm16:2);
+}
+
+:mul.e cmp_pair,mul_imm_src,alu_mask_imm is r_imm_op=0x832 & cmp_reserved=0 & cmp_pair ;
+    mul_imm_src & mul_imm_src_lane=0 & alu_mask_imm & alu_mask_reserved=0 {
+    cmp_pair = mul_imm_src * alu_mask_imm;
+}
+
+:mul.e.d cmp_pair,mul_imm_src,alu_mask_imm is r_imm_op=0xc32 & cmp_reserved=0 & cmp_pair ;
+    mul_imm_src & mul_imm_src_lane=0 & alu_mask_imm & alu_mask_reserved=0 {
+    local result:4 = mul_imm_src * alu_mask_imm;
+    delayslot(1);
+    cmp_pair = result;
+}
+
+:mul alu16_dst,alu16_src1,alu16_src2 is word=0xa800 ;
+    alu16_dst & alu16_src1 & alu16_src2 &
+    alu16_reserved_low=0 & alu16_reserved_mid=0 & alu16_reserved_high=0 {
+    alu16_dst = alu16_src1 * alu16_src2;
+}
+
+# Popcount and the calibrated pulse delay both use this in-place low product.
+:mul.e r6r7,r0r1 is word=0x0930 & r6r7 & r0r1 {
+    r6r7 = r6r7 * r0r1;
+}
+
+# Timer setup multiplies a period by the full pair holding one million.
+:mul.e accum_dst_pair,accum_src_pair,alu_pair_src is word=0xa840 ;
+    accum_dst_pair & accum_src_pair & alu_pair_src & alu_pair_src_align=0 &
+    accum_reserved_low=0 & accum_reserved_src=0 & accum_reserved_dst=0 &
+    accum_reserved_high=0 {
+    accum_dst_pair = accum_src_pair * alu_pair_src;
+}
+
+:mul.e.d accum_dst_pair,accum_src_pair,alu_pair_src is word=0xe840 ;
+    accum_dst_pair & accum_src_pair & alu_pair_src & alu_pair_src_align=0 &
+    accum_reserved_low=0 & accum_reserved_src=0 & accum_reserved_dst=0 &
+    accum_reserved_high=0 {
+    local result:4 = accum_src_pair * alu_pair_src;
+    delayslot(1);
+    accum_dst_pair = result;
+}
+
+# The reciprocal multiply at 0x9001957a uses the signed high word.
+:mulh.e accum_dst_pair,accum_src_pair,alu_pair_src is word=0xa940 ;
+    accum_dst_pair & accum_src_pair & alu_pair_src & alu_pair_src_align=0 &
+    accum_reserved_low=0 & accum_reserved_src=0 & accum_reserved_dst=0 &
+    accum_reserved_high=0 {
+    local product:8 = sext(accum_src_pair) * sext(alu_pair_src);
+    accum_dst_pair = product(4);
+}
+
+:mulh.e.d accum_dst_pair,accum_src_pair,alu_pair_src is word=0xe940 ;
+    accum_dst_pair & accum_src_pair & alu_pair_src & alu_pair_src_align=0 &
+    accum_reserved_low=0 & accum_reserved_src=0 & accum_reserved_dst=0 &
+    accum_reserved_high=0 {
+    local product:8 = sext(accum_src_pair) * sext(alu_pair_src);
+    delayslot(1);
+    accum_dst_pair = product(4);
+}
+
+# The formatter adds quotient times the negated divisor to the original limb.
+:madd.e mac_dst_pair,accum_dst_pair,accum_src_pair,alu_pair_src is
+    word=0xad05 & mac_dst_pair ; accum_dst_pair & accum_src_pair & alu_pair_src &
+    alu_pair_src_align=0 & accum_reserved_low=0 & accum_reserved_src=0 &
+    accum_reserved_dst=0 & accum_reserved_high=0 {
+    mac_dst_pair = accum_dst_pair + accum_src_pair * alu_pair_src;
+}
+
+# The delay code separately corrects the signed high product for unsigned inputs.
+:maddh.e mac_dst_pair,accum_dst_pair,accum_src_pair,alu_pair_src is
+    word=0xadc1 & mac_dst_pair ; accum_dst_pair & accum_src_pair & alu_pair_src &
+    alu_pair_src_align=0 & accum_reserved_low=0 & accum_reserved_src=0 &
+    accum_reserved_dst=0 & accum_reserved_high=0 {
+    local product:8 = sext(accum_src_pair) * sext(alu_pair_src);
+    mac_dst_pair = accum_dst_pair + product(4);
+}
+
+:add.e cmp_pair,mul_imm_src,alu_small_imm is r_imm_op=0x834 & cmp_reserved=0 & cmp_pair ;
+    mul_imm_src & mul_imm_src_lane=0 & alu_small_imm & alu_mask_reserved=0 {
+    cmp_pair = mul_imm_src + sext(alu_small_imm:1);
+}
+
+:add.e.d cmp_pair,mul_imm_src,alu_small_imm is r_imm_op=0xc34 & cmp_reserved=0 & cmp_pair ;
+    mul_imm_src & mul_imm_src_lane=0 & alu_small_imm & alu_mask_reserved=0 {
+    local result:4 = mul_imm_src + sext(alu_small_imm:1);
+    delayslot(1);
+    cmp_pair = result;
+}
+
+# The string-length routine forms a4+1 in r4r5 and keeps a4 as the start.
+:lea.e cmp_pair,ar_imm_src,ar_imm_offset is r_imm_op=0x836 & cmp_reserved=0 & cmp_pair ;
+    ar_imm_src & ar_imm_offset & ar_imm_reserved=0 & ar_imm_sign=0 {
+    cmp_pair = ar_imm_src + ar_imm_offset;
+}
+
+:lea.e.d cmp_pair,ar_imm_src,ar_imm_offset is r_imm_op=0xc36 & cmp_reserved=0 & cmp_pair ;
+    ar_imm_src & ar_imm_offset & ar_imm_reserved=0 & ar_imm_sign=0 {
+    local address:4 = ar_imm_src + ar_imm_offset;
+    delayslot(1);
+    cmp_pair = address;
+}
+
+:add.e.d cmp_pair,simm16 is r_imm_op=0xc2a & cmp_reserved=0 & cmp_pair ; simm16 {
+    local result:4 = cmp_pair + sext(simm16:2);
+    delayslot(1);
+    cmp_pair = result;
+}
+
+:add.e pair_imm_dst,pair_imm_small is prefix=0x31 & pair_imm_dst & pair_imm_small {
+    pair_imm_dst = pair_imm_dst + pair_imm_small:4;
+    z = pair_imm_dst == 0;
+}
+
+:add.e.d pair_imm_dst,pair_imm_small is prefix=0x71 & pair_imm_dst & pair_imm_small {
+    local result:4 = pair_imm_dst + pair_imm_small:4;
+    delayslot(1);
+    pair_imm_dst = result;
+    z = result == 0;
+}
+
+:add.e compact_pair_dst,move_pair_src,"0x1" is
+    prefix=0x32 & compact_pair_dst & compact_pair_dst_lane=0 &
+    move_pair_src & move_src_reserved=0 {
+    compact_pair_dst = move_pair_src + 1;
+    z = compact_pair_dst == 0;
+}
+
+:add.e.d compact_pair_dst,move_pair_src,"0x1" is
+    prefix=0x72 & compact_pair_dst & compact_pair_dst_lane=0 &
+    move_pair_src & move_src_reserved=0 {
+    local result:4 = move_pair_src + 1;
+    delayslot(1);
+    compact_pair_dst = result;
+    z = result == 0;
+}
+
+:sub.e compact_pair_dst,move_pair_src,"0x1" is
+    prefix=0x33 & compact_pair_dst & compact_pair_dst_lane=0 &
+    move_pair_src & move_src_reserved=0 {
+    compact_pair_dst = move_pair_src - 1;
+    z = compact_pair_dst == 0;
+}
+
+# The compact in-place shift takes a five-bit count, as in 366b and 36a3.
+:shll.e pair_imm_dst,compact_shift_count is prefix=0x36 &
+    pair_imm_dst & compact_shift_count {
+    pair_imm_dst = pair_imm_dst << compact_shift_count;
+}
+
+:shll.e.d pair_imm_dst,compact_shift_count is prefix=0x76 &
+    pair_imm_dst & compact_shift_count {
+    local result:4 = pair_imm_dst << compact_shift_count;
+    delayslot(1);
+    pair_imm_dst = result;
+}
+
+CompactAddressDelta: delta is compact_addr_delta [ delta = 4 * compact_addr_delta; ] {
+    export *[const]:4 delta;
+}
+
+:add double_mem_base,CompactAddressDelta is prefix=0x3c &
+    double_mem_base & CompactAddressDelta {
+    double_mem_base = double_mem_base + CompactAddressDelta;
+}
+
+:add.d double_mem_base,CompactAddressDelta is prefix=0x7c &
+    double_mem_base & CompactAddressDelta {
+    local result:4 = double_mem_base + CompactAddressDelta;
+    delayslot(1);
+    double_mem_base = result;
+}
+
+:shll.e compact_pair_dst,move_pair_src,"0x2" is
+    prefix=0x3e & compact_pair_dst & compact_pair_dst_lane=0 &
+    move_pair_src & move_src_reserved=0 {
+    compact_pair_dst = move_pair_src << 2;
+}
+
+:shll.e compact_pair_dst,move_pair_src,"0x3" is
+    prefix=0x3f & compact_pair_dst & compact_pair_dst_lane=0 &
+    move_pair_src & move_src_reserved=0 {
+    compact_pair_dst = move_pair_src << 3;
+}
+
+:shll.e.d compact_pair_dst,move_pair_src,"0x2" is
+    prefix=0x7e & compact_pair_dst & compact_pair_dst_lane=0 &
+    move_pair_src & move_src_reserved=0 {
+    local result:4 = move_pair_src << 2;
+    delayslot(1);
+    compact_pair_dst = result;
+}
+
+:shll.e.d compact_pair_dst,move_pair_src,"0x3" is
+    prefix=0x7f & compact_pair_dst & compact_pair_dst_lane=0 &
+    move_pair_src & move_src_reserved=0 {
+    local result:4 = move_pair_src << 3;
+    delayslot(1);
+    compact_pair_dst = result;
+}
+
+:add.d r_dst,simm16 is r_imm_op=0xc24 & r_dst ; simm16 {
+    local result:2 = r_dst + simm16;
+    delayslot(1);
+    r_dst = result;
+}
+
+# The short halfword offset uses bit 8, and bit 7 is clear in these forms.
+HalfMem: "["^half_mem_base^"]" is half_mem_base & half_mem_offset=0 {
+    export half_mem_base;
+}
+
+HalfMem: "["^half_mem_base^"+0x2]" is half_mem_base & half_mem_offset=1 {
+    local address:4 = half_mem_base + 2;
+    export address;
+}
+
+DoubleMem: "["^double_mem_base^"]" is double_mem_base & double_mem_offset=0 {
+    export double_mem_base;
+}
+
+DoubleMem: "["^double_mem_base^"+"^offset^"]" is
+    double_mem_base & double_mem_offset!=0 & double_mem_offset
+    [ offset = 4 * double_mem_offset; ] {
+    local address:4 = double_mem_base + offset;
+    export address;
+}
+
+DoubleMemHigh: "["^double_mem_base^"+"^offset^"]" is
+    double_mem_base & double_mem_offset
+    [ offset = 0x10 + 4 * double_mem_offset; ] {
+    local address:4 = double_mem_base + offset;
+    export address;
+}
+
+LongMem: "["^long_mem_base^"]" is long_mem_base & long_mem_offset=0 {
+    export long_mem_base;
+}
+
+LongMem: "["^long_mem_base^"+"^long_mem_offset^"]" is
+    long_mem_base & long_mem_negative=0 & long_mem_offset {
+    local address:4 = long_mem_base + long_mem_offset;
+    export address;
+}
+
+LongMem: "["^long_mem_base^"-"^magnitude^"]" is
+    long_mem_base & long_mem_negative=1 & long_mem_offset
+    [ magnitude = -long_mem_offset; ] {
+    local address:4 = long_mem_base - magnitude;
+    export address;
+}
+
+LongMemReg: long_mem_even is long_mem_even & long_mem_lane=0 { export long_mem_even; }
+LongMemReg: long_mem_odd is long_mem_odd & long_mem_lane=1 { export long_mem_odd; }
+LongMemAddress: long_mem_even_addr is long_mem_even_addr & long_mem_lane=0 {
+    export long_mem_even_addr;
+}
+LongMemAddress: long_mem_odd_addr is long_mem_odd_addr & long_mem_lane=1 {
+    export long_mem_odd_addr;
+}
+
+:ld r_dst,HalfMem is half_mem_op=0xd & half_mem_reserved=0 & r_dst & HalfMem {
+    r_dst = *:2 HalfMem;
+}
+
+:ld.d r_dst,HalfMem is half_mem_op=0x2d & half_mem_reserved=0 & r_dst & HalfMem {
+    local value:2 = *:2 HalfMem;
+    delayslot(1);
+    r_dst = value;
+}
+
+:st.d r_dst,HalfMem is half_mem_op=0x2e & half_mem_reserved=0 & r_dst & HalfMem {
+    local address:4 = HalfMem;
+    local value:2 = r_dst;
+    delayslot(1);
+    *:2 address = value;
+}
+
+:st.d r_dst,HalfMem is half_mem_op=0x2e & half_mem_reserved=0 &
+                        r_dst & HalfMem & return_slot=1 {
+    *:2 HalfMem = r_dst;
+}
+
+:st r_dst,HalfMem is half_mem_op=0xe & half_mem_reserved=0 & r_dst & HalfMem {
+    *:2 HalfMem = r_dst;
+}
+
+StackTop: "[a7]" is epsilon {
+    export a7;
+}
+
+StackHalfMem: StackTop is stack_half_offset=0 & StackTop {
+    export StackTop;
+}
+
+StackHalfMem: "[a7+"^offset^"]" is stack_half_offset!=0 & stack_half_offset
+    [ offset = 2 * stack_half_offset; ] {
+    local address:4 = a7 + offset;
+    export address;
+}
+
+:ld r_short,StackHalfMem is prefix=0x18 & r_short & StackHalfMem {
+    r_short = *:2 StackHalfMem;
+}
+
+:ld.d r_short,StackHalfMem is prefix=0x58 & r_short & StackHalfMem {
+    local value:2 = *:2 StackHalfMem;
+    delayslot(1);
+    r_short = value;
+}
+
+:st r_short,StackHalfMem is prefix=0x19 & r_short & StackHalfMem {
+    *:2 StackHalfMem = r_short;
+}
+
+:st.d r_short,StackHalfMem is prefix=0x59 & r_short & StackHalfMem {
+    local address:4 = StackHalfMem;
+    local value:2 = r_short;
+    delayslot(1);
+    *:2 address = value;
+}
+
+StackDoubleMem: StackTop is stack_mem_offset=0 & StackTop {
+    export StackTop;
+}
+
+StackDoubleMem: "[a7+"^offset^"]" is stack_mem_offset!=0 & stack_mem_offset
+    [ offset = 4 * stack_mem_offset; ] {
+    local address:4 = a7 + offset;
+    export address;
+}
+
+:ldd stack_mem_pair,StackDoubleMem is prefix=0x28 & stack_mem_pair & StackDoubleMem {
+    stack_mem_pair = *:4 StackDoubleMem;
+}
+
+:ldd.d stack_mem_pair,StackDoubleMem is prefix=0x68 & stack_mem_pair & StackDoubleMem {
+    local value:4 = *:4 StackDoubleMem;
+    delayslot(1);
+    stack_mem_pair = value;
+}
+
+:std stack_mem_pair,StackDoubleMem is prefix=0x2b & stack_mem_pair & StackDoubleMem {
+    *:4 StackDoubleMem = stack_mem_pair;
+}
+
+:std.d stack_mem_pair,StackDoubleMem is prefix=0x6b & stack_mem_pair & StackDoubleMem {
+    local address:4 = StackDoubleMem;
+    local value:4 = stack_mem_pair;
+    delayslot(1);
+    *:4 address = value;
+}
+
+:ldd stack_mem_addr,StackDoubleMem is prefix=0x29 & stack_mem_addr & StackDoubleMem {
+    stack_mem_addr = *:4 StackDoubleMem;
+}
+
+:ldd.d stack_mem_addr,StackDoubleMem is prefix=0x69 & stack_mem_addr & StackDoubleMem {
+    local value:4 = *:4 StackDoubleMem;
+    delayslot(1);
+    stack_mem_addr = value;
+}
+
+:std stack_mem_addr,StackDoubleMem is prefix=0x2c & stack_mem_addr & StackDoubleMem {
+    *:4 StackDoubleMem = stack_mem_addr;
+}
+
+:std.d stack_mem_addr,StackDoubleMem is prefix=0x6c & stack_mem_addr & StackDoubleMem {
+    local address:4 = StackDoubleMem;
+    local value:4 = stack_mem_addr;
+    delayslot(1);
+    *:4 address = value;
+}
+
+# Interrupt context save and restore transfer two control values per quad.
+:ldq stack_mem_quad,StackDoubleMem is prefix=0x2a & stack_mem_quad &
+    stack_mem_quad_reserved=0 & StackDoubleMem {
+    stack_mem_quad = *:8 StackDoubleMem;
+}
+
+:stq stack_mem_quad,StackDoubleMem is prefix=0x2d & stack_mem_quad &
+    stack_mem_quad_reserved=0 & StackDoubleMem {
+    *:8 StackDoubleMem = stack_mem_quad;
+}
+
+:stq.d stack_mem_quad,StackDoubleMem is prefix=0x6d & stack_mem_quad &
+    stack_mem_quad_reserved=0 & StackDoubleMem {
+    local address:4 = StackDoubleMem;
+    local value:8 = stack_mem_quad;
+    delayslot(1);
+    *:8 address = value;
+}
+
+:ldd double_mem_pair,DoubleMem is prefix=0x20 & double_mem_pair & DoubleMem {
+    double_mem_pair = *:4 DoubleMem;
+}
+
+:ldd double_mem_pair,DoubleMemHigh is prefix=0x21 & double_mem_pair & DoubleMemHigh {
+    double_mem_pair = *:4 DoubleMemHigh;
+}
+
+:ldd.d double_mem_pair,DoubleMem is prefix=0x60 & double_mem_pair & DoubleMem {
+    local value:4 = *:4 DoubleMem;
+    delayslot(1);
+    double_mem_pair = value;
+}
+
+:ldd.d double_mem_pair,DoubleMemHigh is prefix=0x61 & double_mem_pair & DoubleMemHigh {
+    local value:4 = *:4 DoubleMemHigh;
+    delayslot(1);
+    double_mem_pair = value;
+}
+
+:ldd double_mem_addr,DoubleMem is prefix=0x22 & double_mem_addr & DoubleMem {
+    double_mem_addr = *:4 DoubleMem;
+}
+
+:ldd double_mem_addr,DoubleMemHigh is prefix=0x23 & double_mem_addr & DoubleMemHigh {
+    double_mem_addr = *:4 DoubleMemHigh;
+}
+
+# The bit-14 form reads the pointer before the slot and writes it afterward.
+:ldd.d double_mem_addr,DoubleMem is prefix=0x62 & double_mem_addr & DoubleMem {
+    local value:4 = *:4 DoubleMem;
+    delayslot(1);
+    double_mem_addr = value;
+}
+
+:ldd.d double_mem_addr,DoubleMemHigh is prefix=0x63 & double_mem_addr & DoubleMemHigh {
+    local value:4 = *:4 DoubleMemHigh;
+    delayslot(1);
+    double_mem_addr = value;
+}
+
+:std double_mem_pair,DoubleMem is prefix=0x25 & double_mem_pair & DoubleMem {
+    *:4 DoubleMem = double_mem_pair;
+}
+
+# At 0x9000ed7c the caller spills a4 before a call and reloads it from
+# the same stack address with 62e4. The low bits select an address register.
+:std double_mem_addr,DoubleMem is prefix=0x26 & double_mem_addr & DoubleMem {
+    *:4 DoubleMem = double_mem_addr;
+}
+
+# Nano uses this compact form with a return packet and a register overwrite.
+# Store the pre-overwrite pair. Do not claim an additional control-flow slot.
+:std.d double_mem_pair,DoubleMem is prefix=0x65 & double_mem_pair & DoubleMem {
+    *:4 DoubleMem = double_mem_pair;
+}
+
+:std.d double_mem_addr,DoubleMem is prefix=0x66 & double_mem_addr & DoubleMem {
+    *:4 DoubleMem = double_mem_addr;
+}
+
+:stq double_mem_quad,DoubleMem is prefix=0x27 & double_mem_quad_reserved=0 &
+                                 double_mem_quad & DoubleMem {
+    *:8 DoubleMem = double_mem_quad;
+}
+
+:ldq double_mem_quad,DoubleMem is prefix=0x24 & double_mem_quad_reserved=0 &
+                                 double_mem_quad & DoubleMem {
+    double_mem_quad = *:8 DoubleMem;
+}
+
+:ldq.d double_mem_quad,DoubleMem is prefix=0x64 & double_mem_quad_reserved=0 &
+                                   double_mem_quad & DoubleMem {
+    local value:8 = *:8 DoubleMem;
+    delayslot(1);
+    double_mem_quad = value;
+}
+
+:stq.d double_mem_quad,DoubleMem is prefix=0x67 & double_mem_quad_reserved=0 &
+                                   double_mem_quad & DoubleMem {
+    local address:4 = DoubleMem;
+    local value:8 = double_mem_quad;
+    delayslot(1);
+    *:8 address = value;
+}
+
+IndexBase: index_even_base is index_even_base & index_base_lane=0 { export index_even_base; }
+IndexBase: index_odd_base is index_odd_base & index_base_lane=1 { export index_odd_base; }
+
+IndexMemory: "["^IndexBase^"+"^index_src_pair^"]" is IndexBase & index_src_pair &
+    index_reserved_low=0 & index_reserved_mid=0 & index_reserved_high=0 {
+    local address:4 = IndexBase + index_src_pair;
+    export address;
+}
+
+:ld index_reg,IndexMemory is index_op=0x2800 & index_reg & IndexMemory {
+    index_reg = *:2 IndexMemory;
+}
+
+:ldd index_dst_pair,IndexMemory is index_op=0x2804 & index_dst_pair &
+    index_dst_pair_reserved=0 & IndexMemory {
+    index_dst_pair = *:4 IndexMemory;
+}
+
+:ldd index_addr,IndexMemory is index_op=0x2808 & index_addr & index_addr_reserved=0 &
+    IndexMemory {
+    index_addr = *:4 IndexMemory;
+}
+
+:ldq post_quad,IndexMemory is index_op=0x280c & post_quad &
+    post_quad_reserved=0 & IndexMemory {
+    post_quad = *:8 IndexMemory;
+}
+
+:ld.d index_reg,IndexMemory is index_op=0x3800 & index_reg & IndexMemory {
+    local value:2 = *:2 IndexMemory;
+    delayslot(1);
+    index_reg = value;
+}
+
+:ldbu index_reg,IndexMemory is index_op=0x2810 & index_reg & IndexMemory {
+    index_reg = zext(*:1 IndexMemory);
+}
+
+:ldbu.d index_reg,IndexMemory is index_op=0x3810 & index_reg & IndexMemory {
+    local value:1 = *:1 IndexMemory;
+    delayslot(1);
+    index_reg = zext(value);
+}
+
+:ldbu.e index_dst_pair,IndexMemory is index_op=0x281c & index_dst_pair &
+    index_dst_pair_reserved=0 & IndexMemory {
+    index_dst_pair = zext(*:1 IndexMemory);
+}
+
+# The pinctrl status table supplies only bytes 0 through 4. Model the return pair
+# with zero extension for this observed encoding.
+:ldbu.e index_dst_pair,IndexMemory is index_op=0x2818 & index_dst_pair & index_dst_pair=0 &
+    index_dst_pair_reserved=0 & index_even_base=3 & index_base_lane=0 & index_src_pair=0 &
+    IndexMemory {
+    index_dst_pair = zext(*:1 IndexMemory);
+}
+
+:std index_dst_pair,IndexMemory is index_op=0x2904 & index_dst_pair &
+    index_dst_pair_reserved=0 & IndexMemory {
+    *:4 IndexMemory = index_dst_pair;
+}
+
+:st index_reg,IndexMemory is index_op=0x2900 & index_reg & IndexMemory {
+    *:2 IndexMemory = index_reg;
+}
+
+:std index_addr,IndexMemory is index_op=0x2908 & index_addr & index_addr_reserved=0 &
+    IndexMemory {
+    *:4 IndexMemory = index_addr;
+}
+
+:stb index_reg,IndexMemory is index_op=0x2910 & index_reg & IndexMemory {
+    *:1 IndexMemory = index_reg:1;
+}
+
+:ldd.d index_dst_pair,IndexMemory is index_op=0x3804 & index_dst_pair &
+    index_dst_pair_reserved=0 & IndexMemory {
+    local value:4 = *:4 IndexMemory;
+    delayslot(1);
+    index_dst_pair = value;
+}
+
+:ldd.d index_addr,IndexMemory is index_op=0x3808 & index_addr & index_addr_reserved=0 &
+    IndexMemory {
+    local value:4 = *:4 IndexMemory;
+    delayslot(1);
+    index_addr = value;
+}
+
+:std.d index_dst_pair,IndexMemory is index_op=0x3904 & index_dst_pair &
+    index_dst_pair_reserved=0 & IndexMemory {
+    local address:4 = IndexMemory;
+    local value:4 = index_dst_pair;
+    delayslot(1);
+    *:4 address = value;
+}
+
+:std.d index_addr,IndexMemory is index_op=0x3908 & index_addr & index_addr_reserved=0 &
+    IndexMemory {
+    local address:4 = IndexMemory;
+    local value:4 = index_addr;
+    delayslot(1);
+    *:4 address = value;
+}
+
+:stb.d index_reg,IndexMemory is index_op=0x3910 & index_reg & IndexMemory {
+    local address:4 = IndexMemory;
+    local value:1 = index_reg:1;
+    delayslot(1);
+    *:1 address = value;
+}
+
+PostIncrement: post_count is post_count & post_reserved_mid=0 & index_reserved_high=0 {
+    export *[const]:4 post_count;
+}
+
+# The quad forms restore caller registers from a7 and copy eight-byte blocks.
+:ldq.u post_quad,"["^IndexBase^"]",PostIncrement is index_op=0x2848 & post_quad &
+    post_quad_reserved=0 & IndexBase & PostIncrement {
+    local address:4 = IndexBase;
+    post_quad = *:8 address;
+    IndexBase = address + PostIncrement;
+}
+
+:stq.u post_quad,"["^IndexBase^"]",PostIncrement is index_op=0x2930 & post_quad &
+    post_quad_reserved=0 & IndexBase & PostIncrement {
+    *:8 IndexBase = post_quad;
+    IndexBase = IndexBase + PostIncrement;
+}
+
+:stq.u.d post_quad,"["^IndexBase^"]",PostIncrement is index_op=0x3930 & post_quad &
+    post_quad_reserved=0 & IndexBase & PostIncrement {
+    local address:4 = IndexBase;
+    local value:8 = post_quad;
+    delayslot(1);
+    *:8 address = value;
+    IndexBase = address + PostIncrement;
+}
+
+:ldd.u index_dst_pair,"["^IndexBase^"]",PostIncrement is index_op=0x2840 &
+    index_dst_pair & index_dst_pair_reserved=0 & IndexBase & PostIncrement {
+    local address:4 = IndexBase;
+    index_dst_pair = *:4 address;
+    IndexBase = address + PostIncrement;
+}
+
+:ldd.u index_addr,"["^IndexBase^"]",PostIncrement is index_op=0x2844 &
+    index_addr & index_addr_reserved=0 & IndexBase & PostIncrement {
+    local address:4 = IndexBase;
+    index_addr = *:4 address;
+    IndexBase = address + PostIncrement;
+}
+
+:std.u index_dst_pair,"["^IndexBase^"]",PostIncrement is index_op=0x2928 &
+    index_dst_pair & index_dst_pair_reserved=0 & IndexBase & PostIncrement {
+    *:4 IndexBase = index_dst_pair;
+    IndexBase = IndexBase + PostIncrement;
+}
+
+:st.u index_reg,"["^IndexBase^"]",PostIncrement is index_op=0x2924 &
+    index_reg & IndexBase & PostIncrement {
+    *:2 IndexBase = index_reg;
+    IndexBase = IndexBase + PostIncrement;
+}
+
+:st.u.d index_reg,"["^IndexBase^"]",PostIncrement is index_op=0x3924 &
+    index_reg & IndexBase & PostIncrement {
+    local address:4 = IndexBase;
+    local value:2 = index_reg;
+    delayslot(1);
+    *:2 address = value;
+    IndexBase = address + PostIncrement;
+}
+
+:std.u.d index_dst_pair,"["^IndexBase^"]",PostIncrement is index_op=0x3928 &
+    index_dst_pair & index_dst_pair_reserved=0 & IndexBase & PostIncrement {
+    local address:4 = IndexBase;
+    local value:4 = index_dst_pair;
+    delayslot(1);
+    *:4 address = value;
+    IndexBase = address + PostIncrement;
+}
+
+:ld.u index_reg,"["^IndexBase^"]",PostIncrement is index_op=0x283c & index_reg &
+    IndexBase & PostIncrement {
+    local address:4 = IndexBase;
+    index_reg = *:2 address;
+    IndexBase = address + PostIncrement;
+}
+
+:ld.u.d index_reg,"["^IndexBase^"]",PostIncrement is index_op=0x383c & index_reg &
+    IndexBase & PostIncrement {
+    local address:4 = IndexBase;
+    local value:2 = *:2 address;
+    delayslot(1);
+    index_reg = value;
+    IndexBase = address + PostIncrement;
+}
+
+:ldbu.u index_reg,"["^IndexBase^"]",PostIncrement is index_op=0x284c & index_reg &
+    IndexBase & PostIncrement {
+    local address:4 = IndexBase;
+    index_reg = zext(*:1 address);
+    IndexBase = address + PostIncrement;
+}
+
+:ldbu.u.d index_reg,"["^IndexBase^"]",PostIncrement is index_op=0x384c & index_reg &
+    IndexBase & PostIncrement {
+    local address:4 = IndexBase;
+    local value:1 = *:1 address;
+    delayslot(1);
+    index_reg = zext(value);
+    IndexBase = address + PostIncrement;
+}
+
+:ldbu.e.u index_dst_pair,"["^IndexBase^"]",PostIncrement is index_op=0x2854 &
+    index_dst_pair & index_dst_pair_reserved=0 & IndexBase & PostIncrement {
+    local address:4 = IndexBase;
+    index_dst_pair = zext(*:1 address);
+    IndexBase = address + PostIncrement;
+}
+
+# The formatter uses e4d2 001f to walk backward through its digit buffer.
+PostByteIncrement: post_byte_count is post_byte_count & post_byte_reserved=0 &
+    post_reserved_mid=0 & index_reserved_high=0 {
+    export *[const]:4 post_byte_count;
+}
+
+:stb.u index_reg,"["^IndexBase^"]",PostIncrement is index_op=0x2934 & index_reg &
+    IndexBase & PostIncrement {
+    *:1 IndexBase = index_reg:1;
+    IndexBase = IndexBase + PostIncrement;
+}
+
+:stb.u.d index_reg,"["^IndexBase^"]",PostByteIncrement is index_op=0x3934 & index_reg &
+    IndexBase & PostByteIncrement {
+    local address:4 = IndexBase;
+    local value:1 = index_reg:1;
+    delayslot(1);
+    *:1 address = value;
+    IndexBase = address + PostByteIncrement;
+}
+
+:ld LongMemReg,LongMem is long_mem_op=0x1200 & LongMemReg & LongMem {
+    LongMemReg = *:2 LongMem;
+}
+
+:ld.d LongMemReg,LongMem is long_mem_op=0x1a00 & LongMemReg & LongMem {
+    local value:2 = *:2 LongMem;
+    delayslot(1);
+    LongMemReg = value;
+}
+
+:st LongMemReg,LongMem is long_mem_op=0x1280 & LongMemReg & LongMem {
+    *:2 LongMem = LongMemReg;
+}
+
+:st.d LongMemReg,LongMem is long_mem_op=0x1a80 & LongMemReg & LongMem {
+    local address:4 = LongMem;
+    local value:2 = LongMemReg;
+    delayslot(1);
+    *:2 address = value;
+}
+
+:ldd long_mem_pair,LongMem is long_mem_op=0x1202 & long_mem_lane=0 &
+                             long_mem_pair & LongMem {
+    long_mem_pair = *:4 LongMem;
+}
+
+:ldd.d long_mem_pair,LongMem is long_mem_op=0x1a02 & long_mem_lane=0 &
+                               long_mem_pair & LongMem {
+    local value:4 = *:4 LongMem;
+    delayslot(1);
+    long_mem_pair = value;
+}
+
+:std long_mem_pair,LongMem is long_mem_op=0x1282 & long_mem_lane=0 &
+                             long_mem_pair & LongMem {
+    *:4 LongMem = long_mem_pair;
+}
+
+:std.d long_mem_pair,LongMem is long_mem_op=0x1a82 & long_mem_lane=0 &
+                               long_mem_pair & LongMem {
+    local address:4 = LongMem;
+    local value:4 = long_mem_pair;
+    delayslot(1);
+    *:4 address = value;
+}
+
+:ldd LongMemAddress,LongMem is long_mem_op=0x1204 & LongMemAddress & LongMem {
+    LongMemAddress = *:4 LongMem;
+}
+
+:ldd.d LongMemAddress,LongMem is long_mem_op=0x1a04 & LongMemAddress & LongMem {
+    local value:4 = *:4 LongMem;
+    delayslot(1);
+    LongMemAddress = value;
+}
+
+:std LongMemAddress,LongMem is long_mem_op=0x1284 & LongMemAddress & LongMem {
+    *:4 LongMem = LongMemAddress;
+}
+
+:std.d LongMemAddress,LongMem is long_mem_op=0x1a84 & LongMemAddress & LongMem {
+    local address:4 = LongMem;
+    local value:4 = LongMemAddress;
+    delayslot(1);
+    *:4 address = value;
+}
+
+:ldq long_mem_addr_pair,LongMem is long_mem_op=0x1208 & long_mem_addr_pair_reserved=0 &
+                                 long_mem_lane=0 & long_mem_addr_pair & LongMem {
+    long_mem_addr_pair = *:8 LongMem;
+}
+
+:ldq.d long_mem_addr_pair,LongMem is long_mem_op=0x1a08 & long_mem_addr_pair_reserved=0 &
+                                   long_mem_lane=0 & long_mem_addr_pair & LongMem {
+    local value:8 = *:8 LongMem;
+    delayslot(1);
+    long_mem_addr_pair = value;
+}
+
+:stq long_mem_addr_pair,LongMem is long_mem_op=0x1288 & long_mem_addr_pair_reserved=0 &
+                                 long_mem_lane=0 & long_mem_addr_pair & LongMem {
+    *:8 LongMem = long_mem_addr_pair;
+}
+
+:stq.d long_mem_addr_pair,LongMem is long_mem_op=0x1a88 & long_mem_addr_pair_reserved=0 &
+                                   long_mem_lane=0 & long_mem_addr_pair & LongMem {
+    local address:4 = LongMem;
+    local value:8 = long_mem_addr_pair;
+    delayslot(1);
+    *:8 address = value;
+}
+
+:ldq long_mem_quad,LongMem is long_mem_op=0x1206 & long_mem_quad_reserved=0 &
+                             long_mem_lane=0 & long_mem_quad & LongMem {
+    long_mem_quad = *:8 LongMem;
+}
+
+:stq long_mem_quad,LongMem is long_mem_op=0x1286 & long_mem_quad_reserved=0 &
+                             long_mem_lane=0 & long_mem_quad & LongMem {
+    *:8 LongMem = long_mem_quad;
+}
+
+:ldq.d long_mem_quad,LongMem is long_mem_op=0x1a06 & long_mem_quad_reserved=0 &
+                               long_mem_lane=0 & long_mem_quad & LongMem {
+    local value:8 = *:8 LongMem;
+    delayslot(1);
+    long_mem_quad = value;
+}
+
+:stq.d long_mem_quad,LongMem is long_mem_op=0x1a86 & long_mem_quad_reserved=0 &
+                               long_mem_lane=0 & long_mem_quad & LongMem {
+    local address:4 = LongMem;
+    local value:8 = long_mem_quad;
+    delayslot(1);
+    *:8 address = value;
+}
+
+# D071 loads a GPIO entry that is compared with the unsigned sentinel 0xff.
+:ldbu LongMemReg,LongMem is (long_mem_op=0x120c | long_mem_op=0x120e) & LongMemReg & LongMem {
+    LongMemReg = zext(*:1 LongMem);
+}
+
+:ldbu.e long_mem_pair,LongMem is long_mem_op=0x1212 & long_mem_lane=0 &
+                                long_mem_pair & LongMem {
+    long_mem_pair = zext(*:1 LongMem);
+}
+
+:ldbu.e.d long_mem_pair,LongMem is long_mem_op=0x1a12 & long_mem_lane=0 &
+                                  long_mem_pair & LongMem {
+    local value:1 = *:1 LongMem;
+    delayslot(1);
+    long_mem_pair = zext(value);
+}
+
+:stb LongMemReg,LongMem is long_mem_op=0x128c & LongMemReg & LongMem {
+    *:1 LongMem = LongMemReg:1;
+}
+
+:ldbu.d LongMemReg,LongMem is (long_mem_op=0x1a0c | long_mem_op=0x1a0e) & LongMemReg & LongMem {
+    local value:1 = *:1 LongMem;
+    delayslot(1);
+    LongMemReg = zext(value);
+}
+
+:stb.d LongMemReg,LongMem is long_mem_op=0x1a8c & LongMemReg & LongMem {
+    local address:4 = LongMem;
+    local value:1 = LongMemReg:1;
+    delayslot(1);
+    *:1 address = value;
+}
+
+# Preserve the observed boundaries of families whose semantics are still unknown.
+# Raw operands and a userop distinguish these instructions from no-ops.
+define pcodeop zsp_unmodeled;
+
+# Exclude padding and repeated 00c0 sequences from the short branch pattern.
+:op16 word is short_br_op=0 & (rel9=0 | rel9=0xc0) & word {
+    zsp_unmodeled(word:2);
+}
+
+# These long forms share the relative target field. Keep their link, flow,
+# and delay-slot effects opaque until the variants are characterized.
+:op32 long_word,Rel23 is (branch_op=0x199 | branch_op=0x19b |
+                          branch_op=0x19d | branch_op=0x19f) & long_word & Rel23 {
+    zsp_unmodeled(long_word:2, &:4 Rel23);
+}
+
+:op16 word is (group=0x0 | group=0x1 | group=0x2 | group=0x3 |
+              group=0x4 | group=0x5 | group=0x6 | group=0x7) & word {
+    zsp_unmodeled(word:2);
+}
+
+:op32 word,ext is (group=0x8 | group=0x9 | prefix=0xa0 | prefix=0xa1 |
+                  prefix=0xa4 | prefix=0xa8 | prefix=0xa9 | prefix=0xad | prefix=0xae |
+                  prefix=0xb0 | prefix=0xb1 | prefix=0xb2 | prefix=0xb3 |
+                  prefix=0xb4 | prefix=0xc0 | prefix=0xc2 | prefix=0xc3 |
+                  prefix=0xc4 | prefix=0xc5 | prefix=0xcd | prefix=0xd0 |
+                  prefix=0xd4 | prefix=0xd8 | prefix=0xd9 | prefix=0xe0 |
+                  prefix=0xe1 | prefix=0xe4 | prefix=0xe8 | prefix=0xe9 | prefix=0xed |
+                  prefix=0xf0 | prefix=0xf1 | prefix=0xf2 | prefix=0xf3 |
+                  prefix=0xf4) & word ; ext {
+    zsp_unmodeled(word:2, ext:2);
+}

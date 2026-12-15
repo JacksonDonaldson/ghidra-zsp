@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<language_definitions>
+  <language processor="ZSP"
+            endian="little"
+            size="32"
+            variant="Nano"
+            version="1.0"
+            slafile="zsp-nano.sla"
+            processorspec="zsp-nano.pspec"
+            id="ZSP:LE:32:Nano">
+    <description>VeriSilicon ZSP Nano</description>
+    <compiler name="Nano firmware" spec="zsp-nano.cspec" id="default"/>
+  </language>
+</language_definitions>

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<language version="1" endian="little">
+    <description>
+        <id>ZSP:LE:32:Green</id>
+        <processor>ZSP</processor>
+        <variant>Green</variant>
+        <size>32</size>
+    </description>
+    <compiler name="Green firmware" id="default" />
+    <spaces>
+        <space name="ram" type="ram" size="4" default="yes" />
+        <space name="register" type="register" size="4" />
+    </spaces>
+    <registers>
+        <context_register name="packet_context" offset="0x58" bitsize="32">
+            <field name="repeat_back" range="1,4" />
+            <field name="return_slot" range="0,0" />
+        </context_register>
+        <register name="r0" offset="0x0" bitsize="16" />
+        <register name="r1" offset="0x2" bitsize="16" />
+        <register name="r2" offset="0x4" bitsize="16" />
+        <register name="r3" offset="0x6" bitsize="16" />
+        <register name="r4" offset="0x8" bitsize="16" />
+        <register name="r5" offset="0xa" bitsize="16" />
+        <register name="r6" offset="0xc" bitsize="16" />
+        <register name="r7" offset="0xe" bitsize="16" />
+        <register name="r8" offset="0x10" bitsize="16" />
+        <register name="r9" offset="0x12" bitsize="16" />
+        <register name="r10" offset="0x14" bitsize="16" />
+        <register name="r11" offset="0x16" bitsize="16" />
+        <register name="r12" offset="0x18" bitsize="16" />
+        <register name="r13" offset="0x1a" bitsize="16" />
+        <register name="r14" offset="0x1c" bitsize="16" />
+        <register name="r15" offset="0x1e" bitsize="16" />
+        <register name="r0r1" offset="0x0" bitsize="32" />
+        <register name="r2r3" offset="0x4" bitsize="32" />
+        <register name="r4r5" offset="0x8" bitsize="32" />
+        <register name="r6r7" offset="0xc" bitsize="32" />
+        <register name="r8r9" offset="0x10" bitsize="32" />
+        <register name="r10r11" offset="0x14" bitsize="32" />
+        <register name="r12r13" offset="0x18" bitsize="32" />
+        <register name="r14r15" offset="0x1c" bitsize="32" />
+        <register name="r0r1r2r3" offset="0x0" bitsize="64" />
+        <register name="r4r5r6r7" offset="0x8" bitsize="64" />
+        <register name="r8r9r10r11" offset="0x10" bitsize="64" />
+        <register name="r12r13r14r15" offset="0x18" bitsize="64" />
+        <register name="a0" offset="0x20" bitsize="32" />
+        <register name="a1" offset="0x24" bitsize="32" />
+        <register name="a2" offset="0x28" bitsize="32" />
+        <register name="a3" offset="0x2c" bitsize="32" />
+        <register name="a4" offset="0x30" bitsize="32" />
+        <register name="a5" offset="0x34" bitsize="32" />
+        <register name="a6" offset="0x38" bitsize="32" />
+        <register name="a7" offset="0x3c" bitsize="32" />
+        <register name="a0a1" offset="0x20" bitsize="64" />
+        <register name="a2a3" offset="0x28" bitsize="64" />
+        <register name="a4a5" offset="0x30" bitsize="64" />
+        <register name="a6a7" offset="0x38" bitsize="64" />
+        <register name="pc" offset="0x40" bitsize="32" />
+        <register name="rpc" offset="0x44" bitsize="32" />
+        <register name="tpc" offset="0x48" bitsize="32" />
+        <register name="g0" offset="0x4c" bitsize="8" />
+        <register name="g1" offset="0x4d" bitsize="8" />
+        <register name="g2" offset="0x4e" bitsize="8" />
+        <register name="g3" offset="0x4f" bitsize="8" />
+        <register name="g4" offset="0x50" bitsize="8" />
+        <register name="g5" offset="0x51" bitsize="8" />
+        <register name="g6" offset="0x52" bitsize="8" />
+        <register name="g7" offset="0x53" bitsize="8" />
+        <register name="z" offset="0x54" bitsize="8" />
+        <register name="ge" offset="0x55" bitsize="8" />
+        <register name="gt" offset="0x56" bitsize="8" />
+        <register name="cy" offset="0x57" bitsize="8" />
+        <register name="c4" offset="0x5c" bitsize="32" />
+        <register name="c5" offset="0x60" bitsize="32" />
+        <register name="c6" offset="0x64" bitsize="32" />
+        <register name="c7" offset="0x68" bitsize="32" />
+        <register name="repeat_end_pc" offset="0x6c" bitsize="32" />
+    </registers>
+</language>

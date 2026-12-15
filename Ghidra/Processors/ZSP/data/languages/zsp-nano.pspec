@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<processor_spec>
+  <programcounter register="pc"/>
+  <register_data>
+    <register name="return_slot" hidden="true"/>
+  </register_data>
+  <default_symbols>
+    <symbol name="reset_vector" address="0x90002a00" entry="true"/>
+    <symbol name="vector_01" address="0x90002a10" entry="true"/>
+    <symbol name="vector_02" address="0x90002a20" entry="true"/>
+    <symbol name="vector_03" address="0x90002a30" entry="true"/>
+    <symbol name="vector_04" address="0x90002a40" entry="true"/>
+    <symbol name="vector_05" address="0x90002a50" entry="true"/>
+    <symbol name="vector_06" address="0x90002a60" entry="true"/>
+    <symbol name="vector_07" address="0x90002a70" entry="true"/>
+    <symbol name="vector_08" address="0x90002a80" entry="true"/>
+    <symbol name="vector_09" address="0x90002a90" entry="true"/>
+    <symbol name="vector_0a" address="0x90002aa0" entry="true"/>
+    <symbol name="vector_0b" address="0x90002ab0" entry="true"/>
+    <symbol name="vector_0c" address="0x90002ac0" entry="true"/>
+    <symbol name="vector_0d" address="0x90002ad0" entry="true"/>
+    <symbol name="vector_0e" address="0x90002ae0" entry="true"/>
+    <symbol name="vector_0f" address="0x90002af0" entry="true"/>
+    <symbol name="vector_10" address="0x90002b00" entry="true"/>
+    <symbol name="vector_11" address="0x90002b10" entry="true"/>
+    <symbol name="vector_12" address="0x90002b20" entry="true"/>
+    <symbol name="vector_13" address="0x90002b30" entry="true"/>
+    <symbol name="vector_14" address="0x90002b40" entry="true"/>
+    <symbol name="vector_15" address="0x90002b50" entry="true"/>
+    <symbol name="vector_16" address="0x90002b60" entry="true"/>
+    <symbol name="vector_17" address="0x90002b70" entry="true"/>
+    <symbol name="vector_18" address="0x90002b80" entry="true"/>
+    <symbol name="vector_19" address="0x90002b90" entry="true"/>
+  </default_symbols>
+</processor_spec>

@@ -1,0 +1,12 @@
+##VERSION: 2.0
+Module.manifest||GHIDRA||||END|
+README.md||GHIDRA||||END|
+opcode-reference.md||GHIDRA||||END|
+reverse-engineering-guide.md||GHIDRA||||END|
+data/languages/old/zsp-v1.lang||GHIDRA||||END|
+data/languages/old/zsp-v1.trans||GHIDRA||||END|
+data/languages/zsp-nano.cspec||GHIDRA||||END|
+data/languages/zsp-nano.ldefs||GHIDRA||||END|
+data/languages/zsp-nano.pspec||GHIDRA||||END|
+data/languages/zsp-nano.slaspec||GHIDRA||||END|
+ghidra_scripts/ReportNanoUnmodeledOpcodes.java||GHIDRA||||END|
